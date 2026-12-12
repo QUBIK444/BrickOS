@@ -1,0 +1,572 @@
+; ============================================================================
+; isr.asm — GENERATO da build/os.build.tools/gen_isr.py. NON modificare a mano.
+; ============================================================================
+; Ogni stub sistema lo stack in modo che isr_handler() riceva SEMPRE la
+; stessa struct registers_t, anche quando il CPU ha messo un error code.
+;
+; Stack visto da isr_common (dal basso verso l'alto):
+;   [edi][esi][ebp][esp][ebx][edx][ecx][eax][ds][es][fs][gs]
+;   [int_no][err_code][eip][cs][eflags][useresp][ss]
+; ============================================================================
+BITS 32
+
+section .text
+extern isr_handler
+global isr_table
+
+%macro ISR_NOERR 1
+isr%1:
+    push dword 0        ; err_code fittizio
+    push dword %1       ; numero di interrupt
+    jmp isr_common
+%endmacro
+
+%macro ISR_ERR 1
+isr%1:
+    push dword %1       ; l'error code è già stato messo dal CPU
+    jmp isr_common
+%endmacro
+
+ISR_NOERR 0
+ISR_NOERR 1
+ISR_NOERR 2
+ISR_NOERR 3
+ISR_NOERR 4
+ISR_NOERR 5
+ISR_NOERR 6
+ISR_NOERR 7
+ISR_ERR 8
+ISR_NOERR 9
+ISR_ERR 10
+ISR_ERR 11
+ISR_ERR 12
+ISR_ERR 13
+ISR_ERR 14
+ISR_NOERR 15
+ISR_NOERR 16
+ISR_ERR 17
+ISR_NOERR 18
+ISR_NOERR 19
+ISR_NOERR 20
+ISR_NOERR 21
+ISR_NOERR 22
+ISR_NOERR 23
+ISR_NOERR 24
+ISR_NOERR 25
+ISR_NOERR 26
+ISR_NOERR 27
+ISR_NOERR 28
+ISR_NOERR 29
+ISR_NOERR 30
+ISR_NOERR 31
+ISR_NOERR 32
+ISR_NOERR 33
+ISR_NOERR 34
+ISR_NOERR 35
+ISR_NOERR 36
+ISR_NOERR 37
+ISR_NOERR 38
+ISR_NOERR 39
+ISR_NOERR 40
+ISR_NOERR 41
+ISR_NOERR 42
+ISR_NOERR 43
+ISR_NOERR 44
+ISR_NOERR 45
+ISR_NOERR 46
+ISR_NOERR 47
+ISR_NOERR 48
+ISR_NOERR 49
+ISR_NOERR 50
+ISR_NOERR 51
+ISR_NOERR 52
+ISR_NOERR 53
+ISR_NOERR 54
+ISR_NOERR 55
+ISR_NOERR 56
+ISR_NOERR 57
+ISR_NOERR 58
+ISR_NOERR 59
+ISR_NOERR 60
+ISR_NOERR 61
+ISR_NOERR 62
+ISR_NOERR 63
+ISR_NOERR 64
+ISR_NOERR 65
+ISR_NOERR 66
+ISR_NOERR 67
+ISR_NOERR 68
+ISR_NOERR 69
+ISR_NOERR 70
+ISR_NOERR 71
+ISR_NOERR 72
+ISR_NOERR 73
+ISR_NOERR 74
+ISR_NOERR 75
+ISR_NOERR 76
+ISR_NOERR 77
+ISR_NOERR 78
+ISR_NOERR 79
+ISR_NOERR 80
+ISR_NOERR 81
+ISR_NOERR 82
+ISR_NOERR 83
+ISR_NOERR 84
+ISR_NOERR 85
+ISR_NOERR 86
+ISR_NOERR 87
+ISR_NOERR 88
+ISR_NOERR 89
+ISR_NOERR 90
+ISR_NOERR 91
+ISR_NOERR 92
+ISR_NOERR 93
+ISR_NOERR 94
+ISR_NOERR 95
+ISR_NOERR 96
+ISR_NOERR 97
+ISR_NOERR 98
+ISR_NOERR 99
+ISR_NOERR 100
+ISR_NOERR 101
+ISR_NOERR 102
+ISR_NOERR 103
+ISR_NOERR 104
+ISR_NOERR 105
+ISR_NOERR 106
+ISR_NOERR 107
+ISR_NOERR 108
+ISR_NOERR 109
+ISR_NOERR 110
+ISR_NOERR 111
+ISR_NOERR 112
+ISR_NOERR 113
+ISR_NOERR 114
+ISR_NOERR 115
+ISR_NOERR 116
+ISR_NOERR 117
+ISR_NOERR 118
+ISR_NOERR 119
+ISR_NOERR 120
+ISR_NOERR 121
+ISR_NOERR 122
+ISR_NOERR 123
+ISR_NOERR 124
+ISR_NOERR 125
+ISR_NOERR 126
+ISR_NOERR 127
+ISR_NOERR 128
+ISR_NOERR 129
+ISR_NOERR 130
+ISR_NOERR 131
+ISR_NOERR 132
+ISR_NOERR 133
+ISR_NOERR 134
+ISR_NOERR 135
+ISR_NOERR 136
+ISR_NOERR 137
+ISR_NOERR 138
+ISR_NOERR 139
+ISR_NOERR 140
+ISR_NOERR 141
+ISR_NOERR 142
+ISR_NOERR 143
+ISR_NOERR 144
+ISR_NOERR 145
+ISR_NOERR 146
+ISR_NOERR 147
+ISR_NOERR 148
+ISR_NOERR 149
+ISR_NOERR 150
+ISR_NOERR 151
+ISR_NOERR 152
+ISR_NOERR 153
+ISR_NOERR 154
+ISR_NOERR 155
+ISR_NOERR 156
+ISR_NOERR 157
+ISR_NOERR 158
+ISR_NOERR 159
+ISR_NOERR 160
+ISR_NOERR 161
+ISR_NOERR 162
+ISR_NOERR 163
+ISR_NOERR 164
+ISR_NOERR 165
+ISR_NOERR 166
+ISR_NOERR 167
+ISR_NOERR 168
+ISR_NOERR 169
+ISR_NOERR 170
+ISR_NOERR 171
+ISR_NOERR 172
+ISR_NOERR 173
+ISR_NOERR 174
+ISR_NOERR 175
+ISR_NOERR 176
+ISR_NOERR 177
+ISR_NOERR 178
+ISR_NOERR 179
+ISR_NOERR 180
+ISR_NOERR 181
+ISR_NOERR 182
+ISR_NOERR 183
+ISR_NOERR 184
+ISR_NOERR 185
+ISR_NOERR 186
+ISR_NOERR 187
+ISR_NOERR 188
+ISR_NOERR 189
+ISR_NOERR 190
+ISR_NOERR 191
+ISR_NOERR 192
+ISR_NOERR 193
+ISR_NOERR 194
+ISR_NOERR 195
+ISR_NOERR 196
+ISR_NOERR 197
+ISR_NOERR 198
+ISR_NOERR 199
+ISR_NOERR 200
+ISR_NOERR 201
+ISR_NOERR 202
+ISR_NOERR 203
+ISR_NOERR 204
+ISR_NOERR 205
+ISR_NOERR 206
+ISR_NOERR 207
+ISR_NOERR 208
+ISR_NOERR 209
+ISR_NOERR 210
+ISR_NOERR 211
+ISR_NOERR 212
+ISR_NOERR 213
+ISR_NOERR 214
+ISR_NOERR 215
+ISR_NOERR 216
+ISR_NOERR 217
+ISR_NOERR 218
+ISR_NOERR 219
+ISR_NOERR 220
+ISR_NOERR 221
+ISR_NOERR 222
+ISR_NOERR 223
+ISR_NOERR 224
+ISR_NOERR 225
+ISR_NOERR 226
+ISR_NOERR 227
+ISR_NOERR 228
+ISR_NOERR 229
+ISR_NOERR 230
+ISR_NOERR 231
+ISR_NOERR 232
+ISR_NOERR 233
+ISR_NOERR 234
+ISR_NOERR 235
+ISR_NOERR 236
+ISR_NOERR 237
+ISR_NOERR 238
+ISR_NOERR 239
+ISR_NOERR 240
+ISR_NOERR 241
+ISR_NOERR 242
+ISR_NOERR 243
+ISR_NOERR 244
+ISR_NOERR 245
+ISR_NOERR 246
+ISR_NOERR 247
+ISR_NOERR 248
+ISR_NOERR 249
+ISR_NOERR 250
+ISR_NOERR 251
+ISR_NOERR 252
+ISR_NOERR 253
+ISR_NOERR 254
+ISR_NOERR 255
+
+; --- percorso comune -------------------------------------------------------
+isr_common:
+    pusha
+    push ds
+    push es
+    push fs
+    push gs
+
+    mov ax, 0x10        ; i dati del kernel sono il descrittore 0x10
+    mov ds, ax
+    mov es, ax
+    mov fs, ax
+    mov gs, ax
+
+    mov eax, esp
+    push eax            ; primo (e unico) argomento: registers_t*
+    call isr_handler
+    add esp, 4          ; cdecl: ripulisce l'argomento il chiamante
+
+    pop gs
+    pop fs
+    pop es
+    pop ds
+    popa
+    add esp, 8          ; toglie int_no e err_code
+    iretd               ; ritorna a EIP/CS/EFLAGS salvati dal CPU
+
+; Tabella usata da idt_init() per installare i 256 gate.
+section .rodata
+isr_table:
+    dd isr0
+    dd isr1
+    dd isr2
+    dd isr3
+    dd isr4
+    dd isr5
+    dd isr6
+    dd isr7
+    dd isr8
+    dd isr9
+    dd isr10
+    dd isr11
+    dd isr12
+    dd isr13
+    dd isr14
+    dd isr15
+    dd isr16
+    dd isr17
+    dd isr18
+    dd isr19
+    dd isr20
+    dd isr21
+    dd isr22
+    dd isr23
+    dd isr24
+    dd isr25
+    dd isr26
+    dd isr27
+    dd isr28
+    dd isr29
+    dd isr30
+    dd isr31
+    dd isr32
+    dd isr33
+    dd isr34
+    dd isr35
+    dd isr36
+    dd isr37
+    dd isr38
+    dd isr39
+    dd isr40
+    dd isr41
+    dd isr42
+    dd isr43
+    dd isr44
+    dd isr45
+    dd isr46
+    dd isr47
+    dd isr48
+    dd isr49
+    dd isr50
+    dd isr51
+    dd isr52
+    dd isr53
+    dd isr54
+    dd isr55
+    dd isr56
+    dd isr57
+    dd isr58
+    dd isr59
+    dd isr60
+    dd isr61
+    dd isr62
+    dd isr63
+    dd isr64
+    dd isr65
+    dd isr66
+    dd isr67
+    dd isr68
+    dd isr69
+    dd isr70
+    dd isr71
+    dd isr72
+    dd isr73
+    dd isr74
+    dd isr75
+    dd isr76
+    dd isr77
+    dd isr78
+    dd isr79
+    dd isr80
+    dd isr81
+    dd isr82
+    dd isr83
+    dd isr84
+    dd isr85
+    dd isr86
+    dd isr87
+    dd isr88
+    dd isr89
+    dd isr90
+    dd isr91
+    dd isr92
+    dd isr93
+    dd isr94
+    dd isr95
+    dd isr96
+    dd isr97
+    dd isr98
+    dd isr99
+    dd isr100
+    dd isr101
+    dd isr102
+    dd isr103
+    dd isr104
+    dd isr105
+    dd isr106
+    dd isr107
+    dd isr108
+    dd isr109
+    dd isr110
+    dd isr111
+    dd isr112
+    dd isr113
+    dd isr114
+    dd isr115
+    dd isr116
+    dd isr117
+    dd isr118
+    dd isr119
+    dd isr120
+    dd isr121
+    dd isr122
+    dd isr123
+    dd isr124
+    dd isr125
+    dd isr126
+    dd isr127
+    dd isr128
+    dd isr129
+    dd isr130
+    dd isr131
+    dd isr132
+    dd isr133
+    dd isr134
+    dd isr135
+    dd isr136
+    dd isr137
+    dd isr138
+    dd isr139
+    dd isr140
+    dd isr141
+    dd isr142
+    dd isr143
+    dd isr144
+    dd isr145
+    dd isr146
+    dd isr147
+    dd isr148
+    dd isr149
+    dd isr150
+    dd isr151
+    dd isr152
+    dd isr153
+    dd isr154
+    dd isr155
+    dd isr156
+    dd isr157
+    dd isr158
+    dd isr159
+    dd isr160
+    dd isr161
+    dd isr162
+    dd isr163
+    dd isr164
+    dd isr165
+    dd isr166
+    dd isr167
+    dd isr168
+    dd isr169
+    dd isr170
+    dd isr171
+    dd isr172
+    dd isr173
+    dd isr174
+    dd isr175
+    dd isr176
+    dd isr177
+    dd isr178
+    dd isr179
+    dd isr180
+    dd isr181
+    dd isr182
+    dd isr183
+    dd isr184
+    dd isr185
+    dd isr186
+    dd isr187
+    dd isr188
+    dd isr189
+    dd isr190
+    dd isr191
+    dd isr192
+    dd isr193
+    dd isr194
+    dd isr195
+    dd isr196
+    dd isr197
+    dd isr198
+    dd isr199
+    dd isr200
+    dd isr201
+    dd isr202
+    dd isr203
+    dd isr204
+    dd isr205
+    dd isr206
+    dd isr207
+    dd isr208
+    dd isr209
+    dd isr210
+    dd isr211
+    dd isr212
+    dd isr213
+    dd isr214
+    dd isr215
+    dd isr216
+    dd isr217
+    dd isr218
+    dd isr219
+    dd isr220
+    dd isr221
+    dd isr222
+    dd isr223
+    dd isr224
+    dd isr225
+    dd isr226
+    dd isr227
+    dd isr228
+    dd isr229
+    dd isr230
+    dd isr231
+    dd isr232
+    dd isr233
+    dd isr234
+    dd isr235
+    dd isr236
+    dd isr237
+    dd isr238
+    dd isr239
+    dd isr240
+    dd isr241
+    dd isr242
+    dd isr243
+    dd isr244
+    dd isr245
+    dd isr246
+    dd isr247
+    dd isr248
+    dd isr249
+    dd isr250
+    dd isr251
+    dd isr252
+    dd isr253
+    dd isr254
+    dd isr255

@@ -1,0 +1,4 @@
+# BrickOS - simplified UK keyboard (ASCII only)
+layout=UK
+03=32,22
+28=27,40

@@ -1,0 +1,3 @@
+# BrickOS - US keyboard (Scancode Set 1)
+layout=US
+# the driver base is already US: no override

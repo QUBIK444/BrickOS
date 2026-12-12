@@ -1,0 +1,2 @@
+mkdir: crea una cartella
+Sorgente: kernel/shell.c (dichiarazione: il loader di binari non c'e' ancora).

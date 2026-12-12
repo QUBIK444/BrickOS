@@ -1,0 +1,47 @@
+# BrickOS - messages in English (US)
+# Command names are NOT here: they are fixed in shell.c.
+language=english (US)
+locale=en_US
+title=BrickOS 0.1 - prompt ready
+hint=Type 'help' for commands.
+help.title=Available commands:
+err.unknown=unknown command
+err.noexec=tool present but not executable yet
+err.usage_set=usage: set <language|kb|disk> <arguments>
+err.setkey=set: unknown key
+err.lngname=is not a .lng name
+err.kbname=is not a .kb name
+err.path=use the file name only
+err.langmissing=does not declare language=
+err.kbmissing=does not declare layout=
+err.notfound=not found
+err.nodir=is not a directory
+err.isdir=is a directory
+err.isfile=is a file
+err.usage_1=usage: command <file>
+err.usage_2=usage: command <source> <destination>
+err.full=file full
+err.toomany=too many files
+err.nomount=no partition mounted
+err.badpartition=invalid partition
+msg.langset=language set
+msg.langcur=current language
+msg.langnone=not set
+msg.kbset=keyboard set
+msg.kbcur=current keyboard
+msg.uptime=uptime
+msg.list=Contents of
+msg.edit=Editor for
+msg.edithelp=! show | - remove last line | . save and exit
+msg.empty=(empty)
+msg.saved=saved
+msg.byte=bytes
+msg.reboot=restarting...
+msg.mounted=partition mounted
+msg.unmounted=partition unmounted
+msg.disk=disk
+msg.part=partition
+msg.free=free
+msg.blocks=blocks
+msg.dumped=disk.img image written
+err.write=disk write failed

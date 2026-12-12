@@ -1,0 +1,6 @@
+# file temporanei e conversioni che non fanno parte del progetto
+*.qcow2
+*.tmp
+*.log
+Thumbs.db
+.DS_Store

@@ -1,0 +1,2 @@
+touch: crea un file vuoto
+Sorgente: kernel/shell.c (dichiarazione: il loader di binari non c'e' ancora).

@@ -1,0 +1,24 @@
+# ==========================================================================
+# include.txt — cosa entra dentro disk.img
+# ==========================================================================
+# Una riga per ogni cartella da copiare. I percorsi sono relativi a questa
+# cartella (build/buildfiles). Dentro l'OS avranno lo stesso nome:
+#   kernel            -> /kernel
+#   tools/shell-tools -> /tools/shell-tools
+#   files             -> /files
+#   docs              -> /docs
+#   hardware          -> /hardware
+#   config            -> /config
+#
+# Una riga che comincia con @ crea SOLO la cartella, senza copiarne il
+# contenuto. Serve per /tools/boot-tools, che deve esistere ma restare vuoto
+# finche' non ci sara' il loader di binari.
+# ==========================================================================
+
+kernel
+@tools/boot-tools
+tools/shell-tools
+files
+docs
+hardware
+config

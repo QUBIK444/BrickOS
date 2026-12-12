@@ -1,0 +1,2 @@
+dump: scrive l'albero live in disk.img
+Sorgente: kernel/shell.c (dichiarazione: il loader di binari non c'e' ancora).

@@ -1,0 +1,2 @@
+umount: stacca l'immagine e torna al ramfs minimo
+Sorgente: kernel/shell.c (dichiarazione: il loader di binari non c'e' ancora).

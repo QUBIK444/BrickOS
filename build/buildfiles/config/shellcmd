@@ -1,0 +1,25 @@
+# registro dei comandi: nome = percorso della dichiarazione dentro l'OS
+# La shell legge questo file all'avvio: se togli una riga, il comando non esiste
+# piu'; se il percorso non c'e', il comando resta ma non parte.
+# I nomi sono fissi (Linux), mai tradotti. Le descrizioni stanno nei file.
+help    = /tools/shell-tools/help
+clear   = /tools/shell-tools/clear
+echo    = /tools/shell-tools/echo
+ver     = /tools/shell-tools/ver
+uptime  = /tools/shell-tools/uptime
+pwd     = /tools/shell-tools/pwd
+ls      = /tools/shell-tools/ls
+cd      = /tools/shell-tools/cd
+cat     = /tools/shell-tools/cat
+vi      = /tools/shell-tools/vi
+mkdir   = /tools/shell-tools/mkdir
+rm      = /tools/shell-tools/rm
+touch   = /tools/shell-tools/touch
+cp      = /tools/shell-tools/cp
+mv      = /tools/shell-tools/mv
+mount   = /tools/shell-tools/mount
+umount  = /tools/shell-tools/umount
+df      = /tools/shell-tools/df
+set     = /tools/shell-tools/set
+reboot  = /tools/shell-tools/reboot
+dump    = /tools/shell-tools/dump

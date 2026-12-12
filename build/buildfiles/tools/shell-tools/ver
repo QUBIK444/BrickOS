@@ -1,0 +1,2 @@
+ver: versione del kernel
+Sorgente: kernel/shell.c (dichiarazione: il loader di binari non c'e' ancora).

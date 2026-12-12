@@ -1,0 +1,47 @@
+# BrickOS - messaggi in italiano
+# chiave=testo. I nomi dei comandi NON sono qui: sono fissi in shell.c.
+language=italiano
+locale=it_IT
+title=BrickOS 0.1 - prompt pronto
+hint=Digita 'help' per i comandi.
+help.title=Comandi disponibili:
+err.unknown=comando sconosciuto
+err.noexec=tool presente ma non ancora eseguibile
+err.usage_set=uso: set <language|kb|disk> <argomenti>
+err.setkey=set: chiave sconosciuta
+err.lngname=non e' un nome .lng
+err.kbname=non e' un nome .kb
+err.path=scrivi solo il nome del file, non il percorso
+err.langmissing=non dichiara language=
+err.kbmissing=non dichiara layout=
+err.notfound=non trovato
+err.nodir=non e' una cartella
+err.isdir=e' una cartella
+err.isfile=e' un file
+err.usage_1=uso: comando <file>
+err.usage_2=uso: comando <sorgente> <destinazione>
+err.full=file pieno
+err.toomany=troppi file
+err.nomount=nessuna partizione montata
+err.badpartition=partizione non valida
+msg.langset=lingua impostata
+msg.langcur=lingua corrente
+msg.langnone=non impostata
+msg.kbset=tastiera impostata
+msg.kbcur=tastiera corrente
+msg.uptime=tempo
+msg.list=Contenuto di
+msg.edit=Editore di
+msg.edithelp=! mostra | - rimuove ultima riga | . salva ed esce
+msg.empty=(vuoto)
+msg.saved=salvato
+msg.byte=byte
+msg.reboot=riavvio...
+msg.mounted=partizione montata
+msg.unmounted=partizione smontata
+msg.disk=disco
+msg.part=partizione
+msg.free=liberi
+msg.blocks=blocchi
+msg.dumped=immagine disk.img scritta
+err.write=scrittura su disco fallita
