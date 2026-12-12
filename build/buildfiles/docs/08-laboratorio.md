@@ -6,7 +6,7 @@ Qualsiasi esperimento qui sotto è sicuro: QEMU è una macchina virtuale.
 ## Preparazione
 
 ```powershell
-cd C:\Users\qubik\BrickOS
+cd $env:USERPROFILE\BrickOS
 powershell -ExecutionPolicy Bypass -File .\brickos.ps1      # poi 2 = Build, 3 = Run
 ```
 

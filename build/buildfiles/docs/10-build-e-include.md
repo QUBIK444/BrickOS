@@ -7,7 +7,7 @@ quella che QEMU usa.
 ## 1. Un solo punto di ingresso
 
 ```powershell
-cd C:\Users\qubik\BrickOS
+cd $env:USERPROFILE\BrickOS
 powershell -ExecutionPolicy Bypass -File .\brickos.ps1
 ```
 
