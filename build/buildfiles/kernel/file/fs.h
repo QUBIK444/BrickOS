@@ -20,7 +20,7 @@
  */
 #define FS_NAME_MAX   32
 #define FS_FILE_MAX   32768      /* dimensione massima di un file */
-#define FS_ARENA_SIZE 196608     /* 192 KiB di dati condivisi tra i file */
+#define FS_ARENA_SIZE 393216     /* 384 KiB di dati condivisi tra i file */
 #define FS_IMAGE_LBA  136        /* dove comincia l'area dati del disco */
 
 typedef struct fs_node {

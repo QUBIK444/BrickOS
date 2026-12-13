@@ -1,2 +1,2 @@
 echo: scrive il testo
-Sorgente: kernel/shell.c (dichiarazione: il loader di binari non c'e' ancora).
+Sorgente: kernel/shell/shell.c (dichiarazione: il loader di binari non c'e' ancora).

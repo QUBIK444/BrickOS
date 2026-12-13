@@ -1,0 +1,27 @@
+BrickOS - cartella /kernel
+==========================
+
+Qui dentro ci sono i sorgenti del kernel, divisi per area. Non serve sapere C
+per leggere i nomi: ogni cartella fa una cosa sola.
+
+  avvio/       start.asm, kernel.c       primo codice e ordine di avvio
+  comune/      types.h, port.h, string   tipi e funzioni di testo
+  schermo/     vga.c / vga.h             testo e colori sullo schermo
+  memoria/     gdt.c / gdt.h             descrittori di memoria
+  interrupt/   idt, isr, pic, timer      interrupt e clock
+  tastiera/    keyboard.c / .h           lettura dei tasti
+  disco/       ata.c / ata.h             lettura/scrittura settori
+  file/        fs.c / fs.h               albero dei file in RAM
+  shell/       shell.c / shell.h         prompt e comandi
+
+Altri file:
+
+  link.ld       dice al linker che il kernel parte da 0x20000
+  kernel.bin    i byte del kernel (gia' nei settori 8-135 del disco)
+
+La mappa completa e la spiegazione di C, ring e interrupt sono in:
+
+  cat /docs/12-mappa-del-kernel.md
+  cat /docs/00-parole-semplici.md
+
+Il kernel gira in ring 0: non ci sono programmi utente ne' system call.

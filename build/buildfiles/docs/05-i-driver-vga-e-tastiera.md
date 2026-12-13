@@ -79,7 +79,7 @@ Leggere 0x60 è obbligatorio anche per i tasti che ci interessano: se non
 svuoti il buffer, il controller non invia più nulla.
 
 Useremo lo **Scancode Set 1**, il default del 8042 e di QEMU. Le tabelle
-`plain[]` e `shifted[]` in `keyboard.c` traducono scancode → ASCII. Shift
+`plain[]` e `shifted[]` in `tastiera/keyboard.c` traducono scancode → ASCII. Shift
 (0x2A sinistro, 0x36 destro) non produce un carattere: cambia solo uno
 stato (`shift_down`) usato per scegliere la tabella.
 

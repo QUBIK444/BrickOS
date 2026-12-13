@@ -9,11 +9,14 @@
 #   build/buildfiles/    contenuto che entra in disk.img
 #   build/os.build.tools/  script e questo Makefile
 #   disk.img             immagine prodotta (nella radice di BrickOS)
+#
+# Il kernel e' diviso per aree. Ogni cartella e' un percorso di include.
 # ============================================================================
 
 ROOT    = ../..
 CONTENT = $(ROOT)/build/buildfiles
 TOOLS   = $(ROOT)/build/os.build.tools
+KERNEL  = $(CONTENT)/kernel
 
 CC  = gcc
 LD  = ld
@@ -21,15 +24,21 @@ OC  = objcopy
 ASM = nasm
 PY  = python3
 
+KERNEL_DIRS = avvio comune schermo memoria interrupt tastiera disco file shell
+INCLUDES    = $(addprefix -I$(KERNEL)/,$(KERNEL_DIRS))
+
 CFLAGS  = -m32 -std=c11 -ffreestanding -fno-pic -fno-stack-protector \
-          -Wall -Wextra -O2 -fno-builtin
-LDFLAGS = -m elf_i386 -T $(CONTENT)/kernel/link.ld
+          -Wall -Wextra -O2 -fno-builtin $(INCLUDES)
+LDFLAGS = -m elf_i386 --no-warn-rwx-segments -T $(KERNEL)/link.ld
 
-KERNEL_NAMES = kernel isr vga string gdt idt pic timer keyboard ata fs shell
-KERNEL_OBJS  = $(CONTENT)/kernel/start.o $(CONTENT)/kernel/isr_stubs.o \
-               $(addprefix $(CONTENT)/kernel/,$(addsuffix .o,$(KERNEL_NAMES)))
+C_SRCS = avvio/kernel.c comune/string.c schermo/vga.c memoria/gdt.c \
+         interrupt/idt.c interrupt/isr.c interrupt/pic.c interrupt/timer.c \
+         tastiera/keyboard.c disco/ata.c file/fs.c shell/shell.c
+ASM_SRCS = avvio/start.asm interrupt/isr_stubs.asm
 
-CONTENT_FILES = $(shell find $(CONTENT)/kernel $(CONTENT)/tools/shell-tools \
+KERNEL_OBJS = $(addprefix $(KERNEL)/,$(C_SRCS:.c=.o) $(ASM_SRCS:.asm=.o))
+
+CONTENT_FILES = $(shell find $(KERNEL) $(CONTENT)/tools/shell-tools \
                           $(CONTENT)/files $(CONTENT)/docs $(CONTENT)/hardware \
                           $(CONTENT)/config -type f)
 
@@ -37,7 +46,7 @@ CONTENT_FILES = $(shell find $(CONTENT)/kernel $(CONTENT)/tools/shell-tools \
 
 all: $(ROOT)/disk.img
 
-$(CONTENT)/kernel/isr.asm: $(TOOLS)/gen_isr.py
+$(KERNEL)/interrupt/isr_stubs.asm: $(TOOLS)/gen_isr.py
 	$(PY) $<
 
 $(CONTENT)/tools/boot-tools/stage1.bin: $(CONTENT)/tools/boot-tools/stage1.asm
@@ -46,25 +55,25 @@ $(CONTENT)/tools/boot-tools/stage1.bin: $(CONTENT)/tools/boot-tools/stage1.asm
 $(CONTENT)/tools/boot-tools/stage2.bin: $(CONTENT)/tools/boot-tools/stage2.asm
 	$(ASM) -f bin -o $@ $<
 
-$(CONTENT)/kernel/isr_stubs.o: $(CONTENT)/kernel/isr.asm
+$(KERNEL)/interrupt/isr_stubs.o: $(KERNEL)/interrupt/isr_stubs.asm
 	$(ASM) -f elf32 -o $@ $<
 
-$(CONTENT)/kernel/%.o: $(CONTENT)/kernel/%.asm
+$(KERNEL)/%.o: $(KERNEL)/%.asm
 	$(ASM) -f elf32 -o $@ $<
 
-$(CONTENT)/kernel/%.o: $(CONTENT)/kernel/%.c
+$(KERNEL)/%.o: $(KERNEL)/%.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(CONTENT)/kernel/kernel.elf: $(KERNEL_OBJS) $(CONTENT)/kernel/link.ld
+$(KERNEL)/kernel.elf: $(KERNEL_OBJS) $(KERNEL)/link.ld
 	$(LD) $(LDFLAGS) -o $@ $(KERNEL_OBJS)
 
-$(CONTENT)/kernel/kernel.bin: $(CONTENT)/kernel/kernel.elf
+$(KERNEL)/kernel.bin: $(KERNEL)/kernel.elf
 	$(OC) -O binary $< $@
 
 # L'immagine raw e' l'unico disco: QEMU la usa direttamente.
 $(ROOT)/disk.img: $(CONTENT)/tools/boot-tools/stage1.bin \
                   $(CONTENT)/tools/boot-tools/stage2.bin \
-                  $(CONTENT)/kernel/kernel.bin $(CONTENT)/include.txt \
+                  $(KERNEL)/kernel.bin $(CONTENT)/include.txt \
                   $(TOOLS)/mkimage.py $(CONTENT_FILES)
 	$(PY) $(TOOLS)/mkimage.py $@
 
@@ -74,5 +83,6 @@ run: $(ROOT)/disk.img
 	qemu-system-i386 -drive file=$(ROOT)/disk.img,format=raw -boot c -monitor none
 
 clean:
-	rm -f $(CONTENT)/kernel/*.o $(CONTENT)/kernel/kernel.elf $(CONTENT)/kernel/kernel.bin \
+	find $(KERNEL) -name '*.o' -delete
+	rm -f $(KERNEL)/kernel.elf $(KERNEL)/kernel.bin \
 	      $(CONTENT)/tools/boot-tools/*.bin $(ROOT)/disk.img

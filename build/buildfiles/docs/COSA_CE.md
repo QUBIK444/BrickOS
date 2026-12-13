@@ -1,7 +1,8 @@
 # COSA C'È - BrickOS spiegato senza gergo
 
 Questo file risponde a una domanda sola: **che cosa ho davanti?**
-Nessun pezzo di codice, solo cose concrete.
+Nessun pezzo di codice, solo cose concrete. Se trovi una parola strana,
+cerca in `00-parole-semplici.md`.
 
 ## 1. L'idea in una frase
 
@@ -27,7 +28,24 @@ BrickOS\
   compilare e gli script. Non serve per usare il sistema: serve per
   modificarlo.
 
-## 3. Che cosa succede quando premi "Run"
+## 3. La prima volta: Setup fa tutto
+
+Non devi installare Python, NASM, il compilatore o QEMU a mano. Lancia:
+
+```powershell
+cd C:\Users\qubik\BrickOS
+powershell -ExecutionPolicy Bypass -File .\brickos.ps1
+```
+
+poi scegli `1) Setup`. Il programma controlla cosa manca e lo installa:
+Python e QEMU con i loro programmi di installazione (Windows chiede il permesso
+per QEMU), NASM e il compilatore `i686-elf` scaricandoli in
+`%TEMP%\opencode`. La prima volta può volerci qualche minuto e circa 930 MB
+di download; le volte successive è quasi immediato.
+
+Quando dice **"Setup completato"**, scegli `2) Build` e poi `3) Run`.
+
+## 4. Che cosa succede quando premi "Run"
 
 1. `brickos.ps1` avvia QEMU, un programma che finge di essere un PC.
 2. QEMU guarda il primo pezzetto di `disk.img` e ci trova le istruzioni di
@@ -37,7 +55,7 @@ BrickOS\
    file dall'immagine e ti mostra il prompt.
 5. Scrivi comandi. Ogni cosa che crei esiste in memoria.
 
-## 4. Perché i file spariscono
+## 5. Perché i file spariscono
 
 L'albero dei file vive nella memoria del PC simulato. Il disco resta fermo
 finché non gli dici di scrivere. Il comando che scrive si chiama `dump`:
@@ -52,11 +70,16 @@ Per non perdere il lavoro, `Build` ti chiede prima come trattare `/files`:
 puoi tenerli, azzerarli o unire le due versioni. È l'unica cosa che devi
 ricordare.
 
-## 5. L'albero che vedi dentro l'OS
+## 6. L'albero che vedi dentro l'OS
 
 | Cartella | A cosa serve, in parole povere |
 |---|---|
-| `/kernel` | il programma principale e i suoi sorgenti |
+| `/kernel` | il programma principale e i suoi sorgenti, divisi per area |
+| `/kernel/schermo` | il codice che scrive sullo schermo |
+| `/kernel/tastiera` | il codice che legge i tasti |
+| `/kernel/disco` | il codice che legge e scrive i settori |
+| `/kernel/file` | l'albero dei file e il salvataggio |
+| `/kernel/shell` | i comandi che scrivi |
 | `/tools/shell-tools` | un foglietto per ogni comando, con la descrizione |
 | `/tools/boot-tools` | vuota: servirà per il caricatore di programmi |
 | `/files` | la tua cartella personale |
@@ -64,20 +87,23 @@ ricordare.
 | `/hardware` | descrizioni di schermo, tastiera, timer e disco |
 | `/config` | elenco dei comandi, lingue, layout di tastiera |
 
+La mappa completa del kernel, con ogni file e il suo compito, è in
+`12-mappa-del-kernel.md`.
+
 Nomi come `/dev/sda` o `C:` non esistono qui. Il disco si chiama
 `hw:disk1.part1`: "disco 1, parte 1".
 
-## 6. Il menu, voce per voce
+## 7. Il menu, voce per voce
 
 | Voce | Cosa fa | Quando usarla |
 |---|---|---|
-| `Setup` | controlla che ci siano gli strumenti | la prima volta, o quando qualcosa non parte |
+| `Setup` | installa gli strumenti mancanti | la prima volta, o quando qualcosa non parte |
 | `Build` | ricompila e rifà `disk.img` | dopo aver modificato un sorgente o un documento |
 | `Run` | avvia il sistema | per usarlo |
 | `Build + Run` | le due cose insieme | ciclo di lavoro veloce |
 | `Differenze` | confronta i tuoi file con quelli nell'immagine | prima di scegliere cosa fare con `/files` |
 
-## 7. Le regole che rendono BrickOS un corso
+## 8. Le regole che rendono BrickOS un corso
 
 - I comandi hanno i nomi di Linux e non si traducono mai: `ls` resta `ls`.
 - La lingua cambia solo i messaggi, non i nomi.
@@ -87,8 +113,10 @@ Nomi come `/dev/sda` o `C:` non esistono qui. Il disco si chiama
   niente filesystem con inode.
 - Ogni documento spiega **cosa cambia** e **cosa richiede**, non solo come si
   usa.
+- Tutto gira in **ring 0**: il kernel ha tutti i permessi e non ci sono
+  programmi utente. `00-parole-semplici.md` spiega cosa vuol dire.
 
-## 8. Cosa NON c'è (ed è voluto)
+## 9. Cosa NON c'è (ed è voluto)
 
 | Non c'è | Perché |
 |---|---|
@@ -97,15 +125,16 @@ Nomi come `/dev/sda` o `C:` non esistono qui. Il disco si chiama
 | programma eseguibile separato | il caricatore è previsto ma non ancora scritto |
 | qcow2 | un formato in più da spiegare senza vantaggi, qui |
 | partizioni vere | l'immagine è lineare, più facile da leggere |
+| più anelli (ring 1-3) | senza programmi utente non servirebbero |
 
-## 9. Se vuoi capire ogni byte
+## 10. Se vuoi capire ogni byte
 
 Apri `11-albero-e-bit.md`. Spiega cosa c'è in ogni cartella e come è fatto
 `disk.img` byte per byte: dove comincia il sistema, dove finisce, cosa
 significano `55 AA`, `OSIMAGE1` e tutti i numeri che trovi aprendo il file con
 un visualizzatore esadecimale.
 
-## 10. In una riga
+## 11. In una riga
 
 `disk.img` è un quaderno di 8 MiB: le prime pagine contengono il sistema, le
 seguenti l'elenco dei file, e `dump` è la penna che riscrive l'elenco.

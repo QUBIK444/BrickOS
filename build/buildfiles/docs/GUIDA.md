@@ -1,7 +1,8 @@
 # GUIDA - BrickOS
 
-Questa è la guida pratica: come si costruisce, si avvia e si modifica BrickOS.
-Per la teoria leggi i documenti numerati da `01` a `11`, tutti dentro `/docs`.
+Questa è la guida pratica: come si installa, si costruisce e si avvia
+BrickOS. Per le parole sconosciute leggi `00-parole-semplici.md`; per la
+mappa del codice `12-mappa-del-kernel.md`.
 
 ## 1. Che cos'è BrickOS
 
@@ -16,16 +17,26 @@ Non è un filesystem con inode, bitmap o partizioni vere. È un'immagine
 sequenziale: il kernel la legge all'avvio, la tiene in RAM, e il comando
 `dump` la riscrive. Tutto il resto è spiegato in `11-albero-e-bit.md`.
 
-## 2. Cosa ti serve
+## 2. Cosa ti serve (e cosa installa Setup)
 
-- Windows con PowerShell (va bene quello già installato);
-- Python nel PATH;
-- gli strumenti di compilazione e QEMU dentro `%TEMP%\opencode`:
-  - `nasm\nasm-3.02\nasm.exe`
-  - `i686-elf-tools\bin\i686-elf-gcc.exe`, `...-ld.exe`, `...-objcopy.exe`
-  - `qemu\qemu-portable\qemu-system-x86_64.exe`
+Serve solo:
 
-Il menu `Setup` controlla tutto e ti dice esattamente cosa manca e dove.
+- Windows 10/11 con PowerShell;
+- Internet la prima volta;
+- circa 4 GB liberi.
+
+Al primo avvio, `Setup` controlla e **installa da solo** ciò che manca:
+
+| Strumento | A cosa serve | Dove finisce |
+|---|---|---|
+| Python | esegue `mkimage.py` e `gen_isr.py` | installazione utente, con winget |
+| NASM | assembla `.asm` | `%TEMP%\opencode\nasm\` |
+| i686-elf-gcc / ld / objcopy | compilano e linkano il kernel | `%TEMP%\opencode\i686-elf-tools\` |
+| QEMU | simula il PC e avvia `disk.img` | installazione di sistema, con il programma ufficiale (Windows chiede il permesso) |
+
+Il download del compilatore è il pezzo grosso: circa 930 MB. Se un download
+si interrompe, rilancia `Setup`: salta ciò che c'è già e rifà solo il mancante.
+
 Se il compilatore manca ma i binari sono già compilati (`kernel.bin`,
 `stage1.bin`, `stage2.bin`), `Build` funziona lo stesso: ricrea solo
 `disk.img` senza ricompilare.
@@ -40,7 +51,7 @@ powershell -ExecutionPolicy Bypass -File .\brickos.ps1
 Si apre un menu:
 
 ```
-1) Setup        controlla gli strumenti
+1) Setup        installa gli strumenti mancanti
 2) Build        ricrea disk.img (chiede cosa fare con /files)
 3) Run          avvia QEMU su disk.img
 4) Build + Run  ricrea e avvia subito
@@ -66,8 +77,8 @@ Puoi anche saltare il menu:
 1. ti chiede come gestire `/files` (vedi sotto);
 2. se il compilatore c'è, esegue `build\os.build.tools\build.ps1`, che:
    - assembla `stage1.asm` e `stage2.asm`;
-   - genera `kernel\isr.asm` con `gen_isr.py`;
-   - compila tutti i `.c` del kernel e linka `kernel.elf`/`kernel.bin`;
+   - genera `kernel\interrupt\isr_stubs.asm` con `gen_isr.py`;
+   - compila i `.c` delle aree del kernel e linka `kernel.elf`/`kernel.bin`;
 3. esegue `mkimage.py`, che ricrea `disk.img` da zero leggendo
    `build\buildfiles\include.txt`.
 
@@ -102,22 +113,39 @@ vuoi tenerli, scegli `3`.
 BrickOS\
 ├── brickos.ps1                 il menu: setup, build, run, /files
 ├── disk.img                    l'unico disco: immagine raw da 8 MiB
+├── README.md                   setup rapido, visibile su GitHub
 └── build\
     ├── buildfiles\             COSA entra nell'OS (una riga per cartella)
     │   ├── include.txt         la lista delle cartelle da copiare
-    │   ├── kernel\              sorgenti C/asm, link.ld, kernel.bin
+    │   ├── kernel\             sorgenti divisi per area (vedi sotto)
     │   ├── tools\boot-tools\    stage1.asm, stage2.asm e i .bin
     │   ├── tools\shell-tools\   una dichiarazione per comando
     │   ├── files\               /files predefiniti
-    │   ├── docs\                questa guida e i documenti 01-11
+    │   ├── docs\                questa guida, 00-12 e COSA_CE
     │   ├── hardware\            descrizioni di video, tastiera, dischi
     │   └── config\              shellcmd, lingue, layout tastiera
     └── os.build.tools\         gli script che costruiscono tutto
         ├── build.ps1            compila kernel e bootloader (Windows)
+        ├── toolpaths.ps1        dove stanno gli strumenti
         ├── mkimage.py           crea disk.img da buildfiles
         ├── diskfiles.py         legge e confronta /files dentro disk.img
-        ├── gen_isr.py           genera kernel\isr.asm
+        ├── gen_isr.py           genera kernel\interrupt\isr_stubs.asm
         └── Makefile             stessa build su Linux/WSL
+```
+
+Il kernel è diviso per aree, come l'albero dell'OS:
+
+```
+kernel\
+├── avvio\        start.asm, kernel.c      primo codice, ordine di avvio
+├── comune\       types.h, port.h, string  tipi e funzioni di testo
+├── schermo\      vga.c / vga.h            testo e colori
+├── memoria\      gdt.c / gdt.h            descrittori di memoria
+├── interrupt\    idt, isr, pic, timer     interrupt e clock
+├── tastiera\     keyboard.c / .h          lettura dei tasti
+├── disco\        ata.c / ata.h            lettura/scrittura settori
+├── file\         fs.c / fs.h              albero dei file in RAM
+└── shell\        shell.c / shell.h        prompt e comandi
 ```
 
 Non c'è più nessun `.qcow2`: QEMU usa `disk.img` così com'è, in formato raw.
@@ -136,6 +164,7 @@ Esempi:
 
 ```
 ls /
+help
 cat /config/shellcmd
 set language en_US
 set kb it
@@ -152,6 +181,7 @@ comandi restano identici.
 
 | File | Contenuto |
 |---|---|
+| `00-parole-semplici.md` | C, kernel, ring, interrupt, disco: le parole spiegate |
 | `01-cosa-fa-un-os.md` | cosa fa un sistema operativo, con parole semplici |
 | `02-boot-e-real-mode.md` | come il BIOS carica il primo settore |
 | `03-protected-mode.md` | il passaggio a 32 bit e la GDT |
@@ -163,11 +193,20 @@ comandi restano identici.
 | `09-immagine-e-dump.md` | formato `OSIMAGE1`, `dump`, `mount`, `df` |
 | `10-build-e-include.md` | come funziona la build e cosa copia |
 | `11-albero-e-bit.md` | ogni cartella, ogni file, ogni byte del disco |
+| `12-mappa-del-kernel.md` | il kernel cartella per cartella e come leggere un `.c` |
 
 ## 9. Problemi comuni
 
-**QEMU non parte.** Manca `qemu-system-x86_64.exe` nel percorso indicato dal
-Setup. Controlla il percorso o reinstalla la toolchain portatile.
+**Setup non scarica.** Controlla la connessione e rilancia: riprende solo i
+pezzi mancanti. Se `winget` non c'è, installa Python da python.org e QEMU da
+<https://qemu.weilnetz.de/w64/>, poi rilancia Setup.
+
+**Ho appena installato Python e non lo trova.** Chiudi e riapri PowerShell:
+il PATH della sessione vecchia non lo vede.
+
+**QEMU non parte.** Manca `qemu-system-x86_64.exe`. Rilancia Setup e, quando
+Windows chiede il permesso, clicca **Sì**; se non basta, installa QEMU a mano
+da <https://qemu.weilnetz.de/w64/> e riapri PowerShell.
 
 **Il disco non è avviabile.** Verifica che `disk.img` cominci con il bootloader
 e che gli ultimi due byte del primo settore siano `55 AA`. `mkimage.py` lo
@@ -191,4 +230,3 @@ Nella radice del progetto (sulla macchina host, non dentro l'OS) c'è
 `AGENTS.md`: contiene vincoli, albero reale, formato dell'immagine, limiti del
 VFS, checklist di verifica e stato del lavoro. Leggilo prima di modificare
 qualsiasi cosa.
-

@@ -5,6 +5,11 @@ Tutti i testi stanno in build/buildfiles/docs e vengono copiati dentro
 disk.img (cartella /docs) da build/buildfiles/include.txt. Si leggono
 dall'OS con `cat /docs/nome.md`.
 
+Prima di tutto:
+
+  00-parole-semplici.md           C, kernel, ring, interrupt, settore...
+  COSA_CE.md                      cosa hai davanti, senza gergo
+
 Corso, in ordine:
 
   01-cosa-fa-un-os.md             cosa fa un sistema operativo
@@ -18,15 +23,15 @@ Corso, in ordine:
   09-immagine-e-dump.md           OSIMAGE1, dump, mount, df
   10-build-e-include.md           brickos.ps1, build, include.txt
   11-albero-e-bit.md              ogni cartella e ogni byte del disco
+  12-mappa-del-kernel.md          il kernel cartella per cartella
 
-Guide generali:
+Guida pratica:
 
-  GUIDA.md      uso pratico: setup, build, run, /files
-  COSA_CE.md    spiegazione semplice, senza gergo
+  GUIDA.md      setup automatico, build, run, /files
 
 Albero dentro l'OS:
 
-  /kernel             sorgenti e kernel.bin
+  /kernel             sorgenti divisi per area (avvio, schermo, ...)
   /tools/shell-tools  una dichiarazione per comando
   /tools/boot-tools   vuota finche' non c'e' il caricatore
   /files              i file dell'utente

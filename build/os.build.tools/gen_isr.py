@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera kernel/isr.asm: 256 stub di interrupt + tabella degli indirizzi.
+"""Genera kernel/interrupt/isr_stubs.asm: 256 stub + tabella degli indirizzi.
 
 Scriverli a mano è ripetitivo e facile sbagliare. Il generatore li produce
 in forma esplicita (niente macro NASM) così il file generato è leggibile e
@@ -17,7 +17,7 @@ WITH_ERROR = {8, 10, 11, 12, 13, 14, 17}
 
 out: list[str] = [
     "; ============================================================================",
-    "; isr.asm — GENERATO da build/os.build.tools/gen_isr.py. NON modificare a mano.",
+    "; interrupt/isr_stubs.asm — GENERATO da gen_isr.py. NON modificare a mano.",
     "; ============================================================================",
     "; Ogni stub sistema lo stack in modo che isr_handler() riceva SEMPRE la",
     "; stessa struct registers_t, anche quando il CPU ha messo un error code.",
@@ -88,6 +88,6 @@ out += [
 for i in range(256):
     out.append(f"    dd isr{i}")
 
-target = Path(__file__).resolve().parents[2] / "build" / "buildfiles" / "kernel" / "isr.asm"
+target = Path(__file__).resolve().parents[2] / "build" / "buildfiles" / "kernel" / "interrupt" / "isr_stubs.asm"
 target.write_text("\n".join(out) + "\n", encoding="utf-8")
 print(f"generato {target}: 256 stub, {len(WITH_ERROR)} con error code")

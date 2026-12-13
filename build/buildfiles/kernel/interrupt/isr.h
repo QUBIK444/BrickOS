@@ -3,7 +3,7 @@
 
 #include "types.h"
 
-/* Struct costruita da isr_common in isr.asm. L'ordine dei campi è vincolato
+/* Struct costruita da isr_common in isr_stubs.asm. L'ordine dei campi è vincolato
  * dall'ordine dei PUSH: cambiarlo significa leggere registri sbagliati. */
 typedef struct {
     u32 edi, esi, ebp, esp, ebx, edx, ecx, eax;

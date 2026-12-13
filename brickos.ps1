@@ -2,7 +2,7 @@
 # brickos.ps1 - menu unico per BrickOS: Setup / Build / Run
 # ============================================================================
 # Questo e' il file da lanciare. Fa tutto lui:
-#   Setup   controlla che gli strumenti ci siano
+#   Setup   controlla gli strumenti e INSTALLA quelli che mancano
 #   Build   compila il kernel e RICREA disk.img (raw)
 #   Run     avvia QEMU direttamente su disk.img
 #
@@ -39,6 +39,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $root    = $PSScriptRoot
 $content = Join-Path $root 'build\buildfiles'
@@ -46,12 +47,8 @@ $tools   = Join-Path $root 'build\os.build.tools'
 $disk    = Join-Path $root 'disk.img'
 $tmp     = Join-Path $env:TEMP 'opencode'
 
-$nasm = Join-Path $tmp 'nasm\nasm-3.02\nasm.exe'
-$gcc  = Join-Path $tmp 'i686-elf-tools\bin\i686-elf-gcc.exe'
-$ld   = Join-Path $tmp 'i686-elf-tools\bin\i686-elf-ld.exe'
-$oc   = Join-Path $tmp 'i686-elf-tools\bin\i686-elf-objcopy.exe'
-$qemu = Join-Path $tmp 'qemu\qemu-portable\qemu-system-x86_64.exe'
-$py   = 'python'
+# Percorsi di nasm/gcc/ld/objcopy/qemu/python.
+. (Join-Path $tools 'toolpaths.ps1')
 
 # ---------------------------------------------------------------- utilita' ---
 function Write-Title($text) {
@@ -73,9 +70,14 @@ function Pause-If-Interactive {
     }
 }
 
+function Test-Python {
+    if ($py -and $py -ne 'python' -and (Test-Path $py)) { return $true }
+    return [bool](Get-Command 'python' -ErrorAction SilentlyContinue)
+}
+
 function Get-MissingTools([switch]$ForRun) {
     $missing = @()
-    if (-not (Get-Command $py -ErrorAction SilentlyContinue)) { $missing += 'python' }
+    if (-not (Test-Python)) { $missing += 'python' }
     if (-not (Test-Path $nasm)) { $missing += "nasm ($nasm)" }
     if (-not (Test-Path $gcc))  { $missing += "i686-elf-gcc ($gcc)" }
     if (-not (Test-Path $ld))   { $missing += "i686-elf-ld ($ld)" }
@@ -105,32 +107,163 @@ function Show-Status {
 }
 
 # ---------------------------------------------------------------- setup -----
-function Invoke-Setup {
-    Write-Title 'SETUP - controllo degli strumenti'
-    $bad = 0
-    Write-Step "python"
-    if (Get-Command $py -ErrorAction SilentlyContinue) { Write-Ok 'python trovato' }
-    else { Write-Err 'python non trovato nel PATH'; $bad++ }
+function Invoke-Download($url, $dest) {
+    Write-Step "scarico $url"
+    # curl.exe riprende il file interrotto: su 930 MB e' la differenza tra
+    # rifare tutto e ripartire da dove si era fermati.
+    $curl = Join-Path $env:SystemRoot 'System32\curl.exe'
+    if (Test-Path $curl) {
+        $curlArgs = @('-L', '--fail', '--retry', '5', '--retry-delay', '3', '-o', $dest)
+        $resume = Test-Path $dest
+        if ($resume) { $curlArgs += @('-C', '-') }
+        & $curl @curlArgs $url
+        if ($LASTEXITCODE -eq 0) { return }
+        if (-not $resume) { throw "download fallito: $url" }
+        # Il file parziale non e' ripartibile (server senza range): riparto da zero.
+        Write-Warn 'ripartenza non riuscita: riscarico il file da zero'
+        Remove-Item $dest -Force -ErrorAction SilentlyContinue
+        & $curl @('-L', '--fail', '--retry', '5', '--retry-delay', '3', '-o', $dest) $url
+        if ($LASTEXITCODE -ne 0) { throw "download fallito: $url" }
+        return
+    }
+    $old = $ProgressPreference
+    $ProgressPreference = 'SilentlyContinue'
+    try {
+        Invoke-WebRequest -Uri $url -OutFile $dest -UseBasicParsing
+    } finally {
+        $ProgressPreference = $old
+    }
+}
 
-    foreach ($pair in @(
-        @('nasm', $nasm),
-        @('i686-elf-gcc', $gcc),
-        @('i686-elf-ld', $ld),
-        @('i686-elf-objcopy', $oc),
-        @('qemu', $qemu)
-    )) {
-        Write-Step $pair[0]
-        if (Test-Path $pair[1]) { Write-Ok $pair[1] }
-        else { Write-Err "manca $($pair[1])"; $bad++ }
+function Expand-Zip($zip, $dest) {
+    New-Item -ItemType Directory -Force $dest | Out-Null
+    Write-Step "estraggo in $dest"
+    if (Get-Command tar -ErrorAction SilentlyContinue) {
+        & tar -xf $zip -C $dest
+        if ($LASTEXITCODE -ne 0) { throw "estrazione fallita: $zip" }
+    } else {
+        Expand-Archive -Path $zip -DestinationPath $dest -Force
+    }
+}
+
+function Install-Python {
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+        Write-Err 'winget non c e: installa Python da https://www.python.org/downloads/'
+        return
+    }
+    Write-Step 'installo Python 3.12 con winget (puo chiedere conferma)'
+    & winget install --id Python.Python.3.12 -e --silent --disable-interactivity `
+        --accept-source-agreements --accept-package-agreements
+    if ($LASTEXITCODE -ne 0) { Write-Warn "winget ha risposto ${LASTEXITCODE}: controlla a mano" }
+}
+
+function Install-Nasm {
+    $zip = Join-Path $tmp 'nasm-3.02-win64.zip'
+    Invoke-Download 'https://www.nasm.us/pub/nasm/releasebuilds/3.02/win64/nasm-3.02-win64.zip' $zip
+    Expand-Zip $zip (Join-Path $tmp 'nasm')
+    Remove-Item $zip -Force -ErrorAction SilentlyContinue
+}
+
+function Install-Toolchain {
+    $zip = Join-Path $tmp 'i686-elf-tools-windows.zip'
+    Write-Warn 'il pacchetto i686-elf-tools pesa circa 930 MB: la prima volta richiede tempo'
+    Invoke-Download 'https://github.com/lordmilko/i686-elf-tools/releases/download/15.2.0/i686-elf-tools-windows.zip' $zip
+    Expand-Zip $zip (Join-Path $tmp 'i686-elf-tools')
+    Remove-Item $zip -Force -ErrorAction SilentlyContinue
+}
+
+function Install-Qemu {
+    # QEMU si installa solo con i privilegi di amministratore: Windows mostra
+    # la sua finestra e l'utente deve accettare. Con winget scarichiamo prima
+    # il pacchetto (hash verificato) e poi lanciamo l'installer in modo silenzioso.
+    $download = Join-Path $tmp 'qemu-dl'
+    if (Get-Command winget -ErrorAction SilentlyContinue) {
+        Write-Step 'scarico QEMU con winget (hash verificato)'
+        & winget download --id SoftwareFreedomConservancy.QEMU -e `
+            --disable-interactivity --accept-source-agreements --accept-package-agreements `
+            -d $download
+        $exe = Get-ChildItem $download -Filter '*.exe' -ErrorAction SilentlyContinue |
+               Select-Object -First 1 -ExpandProperty FullName
+        if ($exe) {
+            Write-Step 'installo QEMU: accetta la finestra di Windows che chiede il permesso'
+            $p = Start-Process -FilePath $exe -ArgumentList '/S' -Verb RunAs -PassThru -Wait
+            if ($p.ExitCode -ne 0) { Write-Warn "installer QEMU: codice $($p.ExitCode)" }
+            return
+        }
+        Write-Warn 'winget non ha scaricato QEMU'
+    }
+    Write-Err 'QEMU non installato automaticamente.'
+    Write-Warn 'Scarica il programma di installazione da https://qemu.weilnetz.de/w64/'
+    Write-Warn 'e riapri PowerShell. Serve per il comando Run.'
+}
+
+function Invoke-Setup {
+    Write-Title 'SETUP - installo cio che manca'
+    New-Item -ItemType Directory -Force $tmp | Out-Null
+
+    # Python serve a mkimage.py e gen_isr.py.
+    Write-Step 'python'
+    if (Test-Python) {
+        Write-Ok "python: $py"
+    } else {
+        Install-Python
+        . (Join-Path $tools 'toolpaths.ps1')     # rilegge i percorsi
+        if (Test-Python) { Write-Ok "python: $py" }
+        else { Write-Err 'python ancora assente: chiudi e riapri PowerShell, poi Setup di nuovo' }
+    }
+
+    # NASM assembla stage1, stage2, start.asm e gli stub degli interrupt.
+    Write-Step 'nasm'
+    if (Test-Path $nasm) {
+        Write-Ok $nasm
+    } else {
+        try {
+            Install-Nasm
+            . (Join-Path $tools 'toolpaths.ps1')
+            if (Test-Path $nasm) { Write-Ok $nasm } else { Write-Err "nasm non trovato dopo l installazione" }
+        } catch { Write-Err "installazione nasm fallita: $($_.Exception.Message)" }
+    }
+
+    # La toolchain i686-elf produce un kernel a 32 bit senza librerie.
+    Write-Step 'i686-elf-gcc / ld / objcopy'
+    if ((Test-Path $gcc) -and (Test-Path $ld) -and (Test-Path $oc)) {
+        Write-Ok $gcc
+    } else {
+        try {
+            Install-Toolchain
+            . (Join-Path $tools 'toolpaths.ps1')
+            if (Test-Path $gcc) { Write-Ok $gcc }
+            else { Write-Err 'toolchain non trovata dopo l installazione' }
+        } catch { Write-Err "installazione toolchain fallita: $($_.Exception.Message)" }
+    }
+
+    # QEMU serve solo per Run, ma senza non si vede l'OS.
+    Write-Step 'qemu'
+    if (Test-Path $qemu) {
+        Write-Ok $qemu
+    } else {
+        try {
+            Install-Qemu
+            . (Join-Path $tools 'toolpaths.ps1')
+            if (Test-Path $qemu) { Write-Ok $qemu }
+            else {
+                Write-Warn 'QEMU non trovato automaticamente.'
+                Write-Warn 'Installa da https://qemu.weilnetz.de/w64/ e riapri PowerShell.'
+            }
+        } catch { Write-Err "installazione QEMU fallita: $($_.Exception.Message)" }
     }
 
     Write-Step 'contenuto build/buildfiles'
-    if (Test-Path $content) { Write-Ok $content }
-    else { Write-Err "manca $content"; $bad++ }
+    if (Test-Path $content) { Write-Ok $content } else { Write-Err "manca $content" }
 
     Write-Host ''
-    if ($bad -eq 0) { Write-Ok 'Setup completato: puoi fare Build e Run.' }
-    else { Write-Err "Setup incompleto: $bad problema/i." }
+    $missing = Get-MissingTools -ForRun
+    if ($missing.Count -eq 0) {
+        Write-Ok 'Setup completato: puoi fare Build e Run.'
+    } else {
+        Write-Warn ('Restano da sistemare: ' + ($missing -join ', '))
+        Write-Warn 'Rilancia Setup dopo aver installato i pezzi mancanti.'
+    }
 }
 
 # --------------------------------------------------------------- /files -----
@@ -203,9 +336,9 @@ function Invoke-Build([string]$filesMode) {
     Write-Step "gestione /files: $filesMode"
     Import-Files $filesMode
 
-    if (-not (Get-Command $py -ErrorAction SilentlyContinue)) {
+    if (-not (Test-Python)) {
         Write-Err 'manca python: serve per creare disk.img.'
-        Write-Warn 'Esegui Setup per vedere cosa installare.'
+        Write-Warn 'Esegui Setup per installarlo.'
         return $false
     }
 
@@ -228,7 +361,7 @@ function Invoke-Build([string]$filesMode) {
     }
     else {
         Write-Err 'mancano compilatore e binari gia compilati.'
-        Write-Warn 'Esegui Setup e installa nasm + i686-elf-gcc/ld/objcopy.'
+        Write-Warn 'Esegui Setup: installa nasm + i686-elf-gcc/ld/objcopy.'
         return $false
     }
 
@@ -245,6 +378,7 @@ function Invoke-Run {
     }
     if (-not (Test-Path $qemu)) {
         Write-Err "manca QEMU: $qemu"
+        Write-Warn 'Esegui Setup per installarlo.'
         return
     }
     Write-Step 'chiudi la finestra QEMU per tornare al menu'
@@ -258,7 +392,7 @@ function Show-Menu {
     Write-Title 'BrickOS - menu principale'
     Show-Status
     Write-Host ''
-    Write-Host '  1) Setup        controlla gli strumenti'
+    Write-Host '  1) Setup        installa gli strumenti mancanti'
     Write-Host '  2) Build        ricrea disk.img (chiede cosa fare con /files)'
     Write-Host '  3) Run          avvia QEMU su disk.img'
     Write-Host '  4) Build + Run  ricrea e avvia subito'

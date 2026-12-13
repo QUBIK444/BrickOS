@@ -1,2 +1,2 @@
 df: spazio usato dall'immagine live
-Sorgente: kernel/shell.c (dichiarazione: il loader di binari non c'e' ancora).
+Sorgente: kernel/shell/shell.c (dichiarazione: il loader di binari non c'e' ancora).

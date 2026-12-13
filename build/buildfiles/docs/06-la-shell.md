@@ -4,7 +4,7 @@ La shell è il posto migliore per vedere l'astrazione in azione. Non sa nulla
 di porte I/O, PIC, ATA o indirizzi VGA: chiama solo `kprintf()`, `kgetline()`,
 `fs_lookup()` e le API del VFS. Tutto il resto è nascosto.
 
-Il codice sta in `kernel/shell.c`. Per ora la shell è **dentro il kernel**: non
+Il codice sta in `kernel/shell/shell.c`. Per ora la shell è **dentro il kernel**: non
 è un binario avviabile, anche se `/tools/shell-tools/` contiene un file per
 ogni comando. Il loader che renderà quei file eseguibili verrà dopo.
 
@@ -166,7 +166,7 @@ Il file `/tools/shell-tools/ls` contiene per esempio:
 
 ```
 ls: elenca una cartella
-Sorgente: kernel/shell.c (dichiarazione: il loader di binari non c'è ancora).
+Sorgente: kernel/shell/shell.c (dichiarazione: il loader di binari non c'è ancora).
 ```
 
 **Conseguenza pratica:** modifichi la descrizione, fai `dump`, riavvii e `help`

@@ -6,8 +6,8 @@
 /* L'albero in RAM e' la versione live. L'immagine su disco e' solo un modo
  * di salvarlo: `dump` la riscrive, `mount` la rilegge. I dati dei file stanno
  * in un'arena condivisa, non dentro ogni nodo: cosi' un file puo' arrivare a
- * 32 KiB senza gonfiare il BSS di 96 nodi. */
-#define MAX_NODES 96
+ * 32 KiB senza gonfiare il BSS di 160 nodi. */
+#define MAX_NODES 160
 
 static fs_node_t nodes[MAX_NODES];
 static int used = 0;

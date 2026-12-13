@@ -18,8 +18,8 @@ extern _sbss
 extern _ebss
 
 _start:
-    ; Lo stack deve stare SOPRA il BSS: la cache di fs.c è ~800 KiB e
-    ; cresce fino a circa 0xE8000. A 0x90000 i frame di call
+    ; Lo stack deve stare SOPRA il BSS: l'arena di fs.c e' 384 KiB e i nodi
+    ; arrivano fino a circa 0x90000. A 0x90000 i frame di call
     ; sovrascriverebbero i nodi del filesystem.
     mov esp, 0x130000
 

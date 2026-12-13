@@ -64,7 +64,7 @@ Dal monitor di QEMU (non dalla shell):
 
 Il comando `dump` della shell serve a salvare **l'immagine dei file**, non a
 guardare la memoria: per quello c'è il monitor. I primi byte a 0x20000 sono il
-setup dei segmenti fatto da `kernel/start.asm`.
+setup dei segmenti fatto da `kernel/avvio/start.asm`.
 
 **Lezione**: il file `kernel.bin` non è un concetto astratto: è esattamente
 una copia di quei byte, messi a LBA 8 da `build/os.build.tools/mkimage.py`.

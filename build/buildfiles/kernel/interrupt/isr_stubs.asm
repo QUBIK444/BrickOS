@@ -1,5 +1,5 @@
 ; ============================================================================
-; isr.asm — GENERATO da build/os.build.tools/gen_isr.py. NON modificare a mano.
+; interrupt/isr_stubs.asm — GENERATO da gen_isr.py. NON modificare a mano.
 ; ============================================================================
 ; Ogni stub sistema lo stack in modo che isr_handler() riceva SEMPRE la
 ; stessa struct registers_t, anche quando il CPU ha messo un error code.

@@ -38,11 +38,11 @@ FILE = 1
 DIR = 2
 FILE_MAX = 32768
 
-# Limiti del VFS in RAM (kernel/fs.h, kernel/fs.c). Se li cambi nel kernel,
+# Limiti del VFS in RAM (kernel/file/fs.h, kernel/file/fs.c). Se li cambi nel kernel,
 # aggiornali anche qui: mkimage si ferma invece di produrre un'immagine che
 # all'avvio farebbe scattare l'albero minimo di emergenza.
-MAX_NODES = 96
-ARENA_SIZE = 196608
+MAX_NODES = 160
+ARENA_SIZE = 393216
 
 # Percorsi relativi a CONTENT.
 LAYOUT = [

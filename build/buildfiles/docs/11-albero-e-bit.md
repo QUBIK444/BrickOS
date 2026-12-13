@@ -37,8 +37,8 @@ BrickOS\
 ### 1.1 `brickos.ps1`
 
 L'unico file da lanciare. Non compila niente da solo: chiama gli script in
-`build\os.build.tools`. Offre cinque azioni: controllare gli strumenti,
-compilare, avviare, fare entrambe, confrontare `/files`.
+`build\os.build.tools`. Offre cinque azioni: installare gli strumenti
+mancanti, compilare, avviare, fare entrambe, confrontare `/files`.
 
 ### 1.2 `disk.img`
 
@@ -70,27 +70,28 @@ disco ferma la build con un errore chiaro.
 
 #### `kernel\`
 
-Il programma principale e i suoi sorgenti:
+Il programma principale e i suoi sorgenti, divisi per area:
 
-| File | Cosa è |
-|---|---|
-| `start.asm` | il primo codice a 32 bit: stack, chiamata a `kernel_main` |
-| `kernel.c` | accende i sottosistemi e chiama la shell |
-| `vga.c` / `vga.h` | scrive caratteri e colori nella memoria video |
-| `keyboard.c` / `.h` | traduce i tasti in caratteri |
-| `timer.c` / `.h` | conta i colpi di clock (100 Hz) |
-| `pic.c` / `.h` | rimappa gli interrupt hardware |
-| `gdt.c` / `.h` | descrittori di memoria |
-| `idt.c` / `.h` | tabella degli interrupt |
-| `isr.asm` | 256 stub di interrupt (generato, non modificare a mano) |
-| `isr.c` / `.h` | gestore comune delle eccezioni |
-| `ata.c` / `.h` | legge e scrive settori sul disco |
-| `fs.c` / `fs.h` | albero dei file in RAM + caricamento/salvataggio immagine |
-| `shell.c` / `shell.h` | prompt, parsing, comandi |
-| `string.c` / `.h` | funzioni di testo minime (`strcmp`, `strlen`, ...) |
-| `types.h`, `port.h` | tipi e accesso alle porte I/O |
-| `link.ld` | dice al linker che il kernel parte da `0x20000` |
-| `kernel.elf`, `kernel.bin` | prodotti della compilazione (restano fuori dall'albero) |
+| Cartella | File | Cosa è |
+|---|---|---|
+| `avvio\` | `start.asm` | il primo codice a 32 bit: stack, azzeramento, chiamata a `kmain` |
+| | `kernel.c` | accende i sottosistemi e chiama la shell |
+| `comune\` | `types.h`, `port.h` | tipi brevi (`u8`, `u32`) e accesso alle porte I/O |
+| | `string.c` / `.h` | funzioni di testo minime (`strcmp`, `strlen`, ...) |
+| `schermo\` | `vga.c` / `vga.h` | scrive caratteri e colori nella memoria video |
+| `memoria\` | `gdt.c` / `.h` | descrittori di memoria (segmenti) |
+| `interrupt\` | `idt.c` / `.h` | tabella degli interrupt |
+| | `isr.c` / `.h` | gestore comune delle eccezioni |
+| | `isr_stubs.asm` | 256 stub di interrupt (generato, non modificare a mano) |
+| | `pic.c` / `.h` | rimappa gli interrupt hardware |
+| | `timer.c` / `.h` | conta i colpi di clock (100 Hz) |
+| `tastiera\` | `keyboard.c` / `.h` | traduce i tasti in caratteri |
+| `disco\` | `ata.c` / `.h` | legge e scrive settori sul disco |
+| `file\` | `fs.c` / `fs.h` | albero dei file in RAM + caricamento/salvataggio immagine |
+| `shell\` | `shell.c` / `shell.h` | prompt, parsing, comandi |
+| radice | `link.ld` | dice al linker che il kernel parte da `0x20000` |
+| | `LEGGIMI.txt` | mappa rapida delle cartelle |
+| | `kernel.elf`, `kernel.bin` | prodotti della compilazione (restano fuori dall'albero) |
 
 I file `.o` e `.elf` restano nella fabbrica: `mkimage.py` li salta. `kernel.bin`
 non viene copiato in `/kernel` perché è già nei settori 8-135: duplicarlo
@@ -121,7 +122,8 @@ conservare quella vecchia.
 
 #### `docs\`
 
-Questo documento e gli altri dieci. Sono dentro l'OS: si leggono con
+Questo documento, gli altri del corso (`00`-`12`), `GUIDA.md`,
+`COSA_CE.md` e `README.txt`. Sono dentro l'OS: si leggono con
 `cat /docs/...`.
 
 #### `hardware\`
@@ -147,21 +149,24 @@ dei comandi restano quelli di Linux.
 | File | Cosa fa |
 |---|---|
 | `build.ps1` | compila bootloader e kernel, poi chiama `mkimage.py` |
+| `toolpaths.ps1` | cerca nasm, gcc, ld, objcopy, QEMU e Python |
 | `mkimage.py` | crea `disk.img` da zero seguendo `include.txt` |
 | `diskfiles.py` | legge `/files` dentro l'immagine: `list`, `diff`, `export` |
-| `gen_isr.py` | genera `kernel\isr.asm` con 256 stub |
+| `gen_isr.py` | genera `kernel\interrupt\isr_stubs.asm` con 256 stub |
 | `Makefile` | la stessa build su Linux/WSL |
 
 ## 2. L'albero dentro l'OS (il risultato)
 
 ```
 /                          radice
-├── kernel\                sorgenti del kernel (kernel.bin sta nei settori 8-135)
+├── kernel\                sorgenti divisi per area (kernel.bin sta nei settori 8-135)
+│   ├── avvio\  comune\  schermo\  memoria\  interrupt\
+│   └── tastiera\  disco\  file\  shell\
 ├── tools\
 │   ├── boot-tools\        vuota, per il futuro caricatore
 │   └── shell-tools\       una dichiarazione per comando
 ├── files\                 i tuoi file
-├── docs\                  i documenti 01-11 + README
+├── docs\                  i documenti 00-12 + GUIDA, COSA_CE, README
 ├── hardware\              video, keyboard, timer, disks/hw:disk1.part1
 └── config\                shellcmd, languages\, kblayout\
 ```
@@ -175,7 +180,7 @@ kernel vede in RAM dopo aver letto l'immagine. Il ponte è `include.txt`.
 |---|---|---|---|---|
 | MBR / stage1 | 0 | 0 - 511 | 512 byte | codice di avvio + tabella + firma |
 | stage2 | 1 - 7 | 512 - 4.095 | 3.584 byte | 350 usati, il resto zero |
-| kernel | 8 - 135 | 4.096 - 69.631 | 65.536 byte | 26.880 usati, il resto zero |
+| kernel | 8 - 135 | 4.096 - 69.631 | 65.536 byte | 26.784 usati, il resto zero |
 | dati | 136 - 16.383 | 69.632 - 8.388.607 | 8.318.976 byte | magica `OSIMAGE1` + voci |
 
 Le zone sono consecutive e non si sovrappongono. `mkimage.py` scrive prima i
@@ -226,7 +231,7 @@ kernel.
 
 ## 6. LBA 8 - 135: il kernel
 
-`kernel.bin` è 26.880 byte su 65.536. Viene caricato a `0x20000` perché il
+`kernel.bin` è 26.784 byte su 65.536. Viene caricato a `0x20000` perché il
 linker (`link.ld`) ha scritto quell'indirizzo dentro ogni salto e ogni
 variabile. Il primo byte è `_start`, cioè il codice di `start.asm`.
 
@@ -243,7 +248,7 @@ contenuti. Il formato è una fila di voci, non un filesystem.
 | Offset | Byte | Valore | Significato |
 |---|---|---|---|
 | +0 | 8 | `4F 53 49 4D 41 47 45 31` | la scritta ASCII `OSIMAGE1` |
-| +8 | 4 | per esempio `57 00 00 00` | numero di voci (87 = `0x57`) |
+| +8 | 4 | per esempio `63 00 00 00` | numero di voci (99 = `0x63`) |
 | +12 | 4 | `00 00 00 00` | riservato, oggi sempre zero |
 
 La magica serve a distinguere un'immagine valida da un disco qualsiasi. Il
@@ -275,13 +280,14 @@ La prima voce dopo l'intestazione è la cartella `/kernel` (l'ordine segue
 2F 6B 65 72 6E 65 6C   nome = "/kernel"
 ```
 
-Subito dopo il primo file, `/kernel/ata.c`:
+Subito dopo il primo file, `/kernel/disco/ata.c`:
 
 ```
 01            file
-0D 00         nome lungo 13
+13 00         nome lungo 19
 FE 0F 00 00   4.094 byte di contenuto (0x0FFE)
-2F 6B 65 72 6E 65 6C 2F 61 74 61 2E 63   "/kernel/ata.c"
+2F 6B 65 72 6E 65 6C 2F 64 69 73 63 6F 2F 61 74 61 2E 63
+              "/kernel/disco/ata.c"
 ... 4.094 byte di codice C ...
 ```
 
@@ -304,15 +310,15 @@ strani, per non dipendere da una codifica.
 |---|---|---|---|
 | `FS_NAME_MAX` | 32 | `fs.h` | un nome di file al massimo 31 caratteri |
 | `FS_FILE_MAX` | 32.768 | `fs.h` | un file al massimo 32 KiB |
-| `FS_ARENA_SIZE` | 196.608 | `fs.h` | tutti i contenuti insieme: 192 KiB |
-| `MAX_NODES` | 96 | `fs.c` | al massimo 96 nodi (file + cartelle + radice) |
+| `FS_ARENA_SIZE` | 393.216 | `fs.h` | tutti i contenuti insieme: 384 KiB |
+| `MAX_NODES` | 160 | `fs.c` | al massimo 160 nodi (file + cartelle + radice) |
 | `FS_IMAGE_LBA` | 136 | `fs.h` | dove comincia l'area dati |
 
 L'arena è come un quaderno condiviso: ogni file occupa una pagina, e la somma
-non può superare 192 KiB. Per questo l'immagine attuale ne usa già circa
-l'86% (i documenti sono la parte più grossa) e `mkimage.py` si ferma se
-sfori, invece di produrre un disco che all'avvio farebbe scattare l'albero
-minimo di emergenza.
+non può superare 384 KiB. I documenti sono la parte più grossa: oggi l'immagine
+usa circa 100 nodi su 160 e 190 KB su 384 KB. `mkimage.py` stampa i numeri
+esatti e si ferma se sfori, invece di produrre un disco che all'avvio farebbe
+scattare l'albero minimo di emergenza.
 
 ## 9. Dal disco alla RAM e ritorno
 
@@ -359,9 +365,10 @@ l'immagine non è quella che credi.
 | MBR con una entry vera | il BIOS non la usa, ma documenta il layout |
 | tipo `0x7B` | valore non assegnato: segnala un formato nostro |
 | immagine raw da 8 MiB | QEMU la apre senza conversioni; un solo formato |
-| arena da 192 KiB | sta comodamente nei 640 KiB di memoria bassa |
+| arena da 384 KiB | sta nei 640 KiB di memoria bassa, con ~26 KiB liberi in fondo per il kernel |
 | nomi ASCII | nessuna dipendenza da codifiche o lingue |
 
 Il compromesso: 8 MiB sono pochi e l'arena è già quasi piena. Quando servirà
 più spazio, si allarga `FS_ARENA_SIZE`, si alza `MAX_NODES` e si ricompila il
-kernel: è una modifica di tre numeri, non un nuovo filesystem.
+kernel: è una modifica di due numeri (più gli stessi due in `mkimage.py`), non
+un nuovo filesystem.

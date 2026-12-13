@@ -567,39 +567,26 @@ static void cb_restore_decl(const char *name, const char *path, void *ctx)
         fs_create(dir, base, "# dichiarazione minima del ramfs\n");
 }
 
-static void save_text(fs_node_t *n, char *dst, u32 cap)
-{
-    dst[0] = 0;
-    if (!n || n->is_dir) return;
-    u32 i = 0;
-    while (n->data[i] && i < cap - 1) { dst[i] = n->data[i]; i++; }
-    dst[i] = 0;
-}
-
 static void cmd_umount(int argc, char **argv)
 {
     (void)argc; (void)argv;
 
-    /* Il ramfs minimo non ha comandi ne' cataloghi: salviamo registro e
-     * lingua prima di buttare l'albero, cosi' `mount` resta disponibile. */
-    static char registry[FS_FILE_MAX];
-    static char language[FS_FILE_MAX];
-    save_text(fs_lookup("/config/shellcmd", fs_root()), registry, sizeof registry);
-    save_text(fs_lookup(active_lang_path, fs_root()), language, sizeof language);
-
+    /* Il ramfs minimo non ha comandi ne' cataloghi: registro e lingua sono
+     * gia' in shellcmd_text/lang_text (li riempie refresh_*), quindi li
+     * ricopiamo dopo aver buttato l'albero. Niente altri 64 KiB di BSS. */
     fs_minimal_tree();
     cwd = fs_root();
 
     scan_shellcmd(cb_restore_decl, 0);   /* usa ancora il registro vecchio */
     fs_node_t *fresh = fs_lookup("/config/shellcmd", fs_root());
-    if (fresh && registry[0]) fs_setdata(fresh, registry);
+    if (fresh && shellcmd_text[0]) fs_setdata(fresh, shellcmd_text);
 
     fs_node_t *dir;
     char base[FS_NAME_MAX];
-    if (language[0] && split_path(active_lang_path, &dir, base, sizeof base)) {
+    if (lang_text[0] && split_path(active_lang_path, &dir, base, sizeof base)) {
         fs_node_t *f = fs_lookup(base, dir);
-        if (f) fs_setdata(f, language);
-        else fs_create(dir, base, language);
+        if (f) fs_setdata(f, lang_text);
+        else fs_create(dir, base, lang_text);
     }
 
     refresh_lang();
@@ -645,6 +632,17 @@ static fs_node_t *find_in(const char *dir, const char *name)
     return fs_lookup(path, fs_root());
 }
 
+/* "it" e "it.kb" devono funzionare uguale: la doc usa entrambe le forme. */
+static const char *with_ext(const char *name, const char *ext, char *buf, u32 cap)
+{
+    u32 n = strlen(name), e = strlen(ext);
+    if (n >= e && !strcmp(name + n - e, ext)) return name;
+    if (n + e >= cap) return name;      /* valid_name dira' che non va bene */
+    memcpy(buf, name, n);
+    memcpy(buf + n, ext, e + 1);
+    return buf;
+}
+
 static void cmd_set(int argc, char **argv)
 {
     if (argc < 2) { say("err.usage_set"); kprintf("\n"); return; }
@@ -659,7 +657,8 @@ static void cmd_set(int argc, char **argv)
             }
             return;
         }
-        const char *name = argv[2];
+        char full[FS_NAME_MAX];
+        const char *name = with_ext(argv[2], ".lng", full, sizeof full);
         if (!valid_name(name, ".lng")) { say("err.lngname"); kprintf(": '%s'\n", name); return; }
         fs_node_t *n = find_in("/config/config-assets/languages/", name);
         if (!n || n->is_dir) { say("err.notfound"); kprintf(": '%s'\n", name); return; }
@@ -686,7 +685,8 @@ static void cmd_set(int argc, char **argv)
                     active_kb_file[0] ? active_kb_file : "us.kb");
             return;
         }
-        const char *name = argv[2];
+        char full[FS_NAME_MAX];
+        const char *name = with_ext(argv[2], ".kb", full, sizeof full);
         if (!valid_name(name, ".kb")) { say("err.kbname"); kprintf(": '%s'\n", name); return; }
         fs_node_t *n = find_in("/config/config-assets/kblayout/", name);
         if (!n || n->is_dir) { say("err.notfound"); kprintf(": '%s'\n", name); return; }

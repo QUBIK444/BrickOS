@@ -12,7 +12,7 @@ QEMU apre il file e lo tratta come un disco IDE.
 |---|---|---|
 | MBR | 0 | `stage1.bin`, 512 byte, firma `55 AA` |
 | stage2 | 1 - 7 | `stage2.bin`, 350 byte usati |
-| kernel | 8 - 135 | `kernel.bin`, 26.880 byte usati |
+| kernel | 8 - 135 | `kernel.bin`, 26.784 byte usati |
 | dati | 136+ | `OSIMAGE1`: intestazione + una voce per file/cartella |
 
 Il dettaglio byte per byte, con esempi di valori reali, sta in

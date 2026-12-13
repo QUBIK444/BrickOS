@@ -29,7 +29,7 @@ ricostruito dall'immagine dentro `disk.img`.
 
 ```
 /
-├── kernel/                   sorgenti + kernel.bin (copia dall'host)
+├── kernel/                   sorgenti divisi per area (kernel.bin non è qui)
 ├── tools/
 │   ├── shell-tools/          dichiarazioni dei comandi
 │   └── boot-tools/           VUOTA finché non c'è il loader
@@ -83,7 +83,7 @@ stringa. `find_command()` cerca la riga, verifica che il percorso esista con
 diventa autoritativo: se togli una riga, il comando non esiste più.
 
 I file in `/tools/shell-tools/` contengono una frase tipo
-`kernel/shell.c (dichiarazione: il loader di binari non c'è ancora).`: sono
+`kernel/shell/shell.c (dichiarazione: il loader di binari non c'è ancora).`: sono
 **dichiarazioni**, non binari eseguibili. `help` legge la prima riga di quei
 file e la stampa. Quando avremo il loader, i binari veri andranno nei percorsi
 indicati senza cambiare la shell.
@@ -108,8 +108,8 @@ typedef struct fs_node {
 collega i fratelli. È il modo più semplice per rappresentare un albero senza
 allocazioni.
 
-I nodi stanno in un array statico di `MAX_NODES` (= 96). I **dati** dei file
-stanno in un'arena condivisa di 192 KiB (`FS_ARENA_SIZE`). Il caricatore
+I nodi stanno in un array statico di `MAX_NODES` (= 160). I **dati** dei file
+stanno in un'arena condivisa di 384 KiB (`FS_ARENA_SIZE`). Il caricatore
 dell'immagine scrive i byte direttamente nell'arena e i nodi puntano dentro:
 evita di tenere due copie degli stessi dati, che esauriva i nodi e l'arena.
 
@@ -203,7 +203,7 @@ Per confrontare `/files` senza avviare QEMU c'è `build\os.build.tools\diskfiles
 | Inode, dirent, bitmap, blocchi da 512 byte | Voci sequenziali con percorso + bytes |
 | Superblock `BRICKFS1` | Magica `OSIMAGE1` a LBA 136 |
 | 4 slot snapshot copy-on-write | Nessuno snapshot |
-| File limitati a 4096 byte | File fino a 32768 byte, arena da 192 KiB |
+| File limitati a 4096 byte | File fino a 32768 byte, arena da 384 KiB |
 
 **Cosa richiede:** un driver ATA funzionante (`ata.c`) e la magica `OSIMAGE1`
 a LBA 136. La entry MBR che descrive l'area (`tipo 0x7B`, inizio 136) è solo

@@ -11,8 +11,9 @@ cd C:\Users\qubik\BrickOS
 powershell -ExecutionPolicy Bypass -File .\brickos.ps1
 ```
 
-Il menu offre Setup, Build, Run, Build + Run, Differenze. Ogni voce ha anche
-una forma automatica:
+Il menu offre Setup, Build, Run, Build + Run, Differenze. `Setup` installa da
+solo gli strumenti mancanti (Python, NASM, compilatore, QEMU). Ogni voce ha
+anche una forma automatica:
 
 ```powershell
 .\brickos.ps1 -Action setup
@@ -36,18 +37,20 @@ BrickOS\
     │   └── include.txt         la lista delle cartelle
     └── os.build.tools\         gli esecutori
         ├── build.ps1           nasm + gcc + ld + objcopy
+        ├── toolpaths.ps1       dove stanno gli strumenti
         ├── mkimage.py          crea l'immagine
         ├── diskfiles.py        import/export/diff di /files
-        ├── gen_isr.py          genera isr.asm
+        ├── gen_isr.py          genera interrupt\isr_stubs.asm
         └── Makefile            variante Linux/WSL
 ```
 
 ## 3. Cosa fa `build.ps1`
 
 1. assembla `stage1.asm` e `stage2.asm`;
-2. esegue `gen_isr.py`, che riscrive `kernel\isr.asm` (256 stub);
-3. assembla `start.asm` e `isr.asm`;
-4. compila i `.c` del kernel con `-ffreestanding -fno-pic -O2`;
+2. esegue `gen_isr.py`, che riscrive `kernel\interrupt\isr_stubs.asm` (256 stub);
+3. assembla `avvio\start.asm` e `interrupt\isr_stubs.asm`;
+4. compila i `.c` delle aree del kernel con `-ffreestanding -fno-pic -O2`,
+   passando ogni cartella come percorso di include (`-I`);
 5. linka `kernel.elf` con `link.ld`, poi `objcopy` produce `kernel.bin`;
 6. chiama `mkimage.py`.
 
@@ -74,7 +77,7 @@ Regole della raccolta:
 - `hardware\disks\disk1.part1` diventa `hw:disk1.part1` dentro l'OS, perché
   Windows non permette i due punti nei nomi.
 
-Alla fine `mkimage.py` controlla anche i limiti del VFS (96 nodi, 192 KiB di
+Alla fine `mkimage.py` controlla anche i limiti del VFS (160 nodi, 384 KiB di
 contenuti) e stampa lo spazio libero: meglio un errore qui che un disco che
 all'avvio mostra solo l'albero minimo.
 
@@ -110,9 +113,9 @@ Serve `nasm`, `gcc` con supporto `-m32`, `ld`, `objcopy`, `python3`,
 **Cosa cambia:** un solo comando (`brickos.ps1`) gestisce tutto, e ogni Build
 ricrea l'immagine da zero. Non esistono più script separati per il qcow2.
 
-**Cosa richiede:** PowerShell, Python, la toolchain in `%TEMP%\opencode` e
-QEMU. La scelta `/files` richiede che `disk.img` esista e sia leggibile da
-`diskfiles.py`.
+**Cosa richiede:** PowerShell con `winget` (Windows 10/11), Internet per il
+primo Setup e QEMU. La scelta `/files` richiede che `disk.img` esista e sia
+leggibile da `diskfiles.py`.
 
 ## 8. Se qualcosa non torna
 
@@ -121,6 +124,6 @@ QEMU. La scelta `/files` richiede che `disk.img` esista e sia leggibile da
 | `manca ...` all'avvio | percorso della toolchain diverso da `%TEMP%\opencode` |
 | `MBR non valido` | `stage1.bin` non è 512 byte o manca `55 AA` |
 | `file troppo grande` | un file in `buildfiles` supera 32 KiB |
-| l'OS parte con poche cartelle | immagine troppo grande per l'arena da 192 KiB |
+| l'OS parte con poche cartelle | immagine troppo grande per l'arena da 384 KiB |
 | Build ok ma modifiche assenti | il kernel non è stato ricompilato: manca il compilatore |
 | `/files` vecchi | hai scelto `reset` o non avevi fatto `dump` |
