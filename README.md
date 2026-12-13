@@ -25,7 +25,7 @@ pensa `Setup`, che mette tutto in `%TEMP%\opencode` e riusa ciò che trova. QEMU
 Apri PowerShell nella cartella del progetto e lancia:
 
 ```powershell
-cd C:\Users\qubik\BrickOS
+cd $env:USERPROFILE\BrickOS
 powershell -ExecutionPolicy Bypass -File .\brickos.ps1 -Action setup
 ```
 

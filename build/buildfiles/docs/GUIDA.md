@@ -44,7 +44,7 @@ Se il compilatore manca ma i binari sono già compilati (`kernel.bin`,
 ## 3. Avvio rapido
 
 ```powershell
-cd C:\Users\qubik\BrickOS
+cd $env:USERPROFILE\BrickOS
 powershell -ExecutionPolicy Bypass -File .\brickos.ps1
 ```
 

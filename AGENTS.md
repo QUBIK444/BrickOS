@@ -14,7 +14,7 @@ assembly, kernel C a 32 bit (VGA, tastiera, timer, PIC/IDT, ATA, VFS in RAM),
 shell con nomi di comando Linux, immagine disco raw da 8 MiB. L'obiettivo non è
 imitare Linux: è mostrare ogni pezzo e spiegarlo a chi non è tecnico.
 
-Il progetto è pubblicato in privato su `github.com/qubik444/BrickOS`.
+Il progetto è ospitato su `github.com/qubik444/BrickOS`.
 
 ## 2. Vincoli non negoziabili
 
@@ -83,7 +83,7 @@ diretto, ma non è il flusso consigliato.
 ## 4. Setup, build e run
 
 ```powershell
-cd C:\Users\qubik\BrickOS
+cd $env:USERPROFILE\BrickOS
 powershell -ExecutionPolicy Bypass -File .\brickos.ps1
 # 1 Setup, 2 Build, 3 Run
 

@@ -33,7 +33,7 @@ BrickOS\
 Non devi installare Python, NASM, il compilatore o QEMU a mano. Lancia:
 
 ```powershell
-cd C:\Users\qubik\BrickOS
+cd $env:USERPROFILE\BrickOS
 powershell -ExecutionPolicy Bypass -File .\brickos.ps1
 ```
 
