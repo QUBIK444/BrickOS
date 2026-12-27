@@ -6,7 +6,7 @@ assembly, kernel C a 32 bit, shell con comandi Linux e un unico disco raw da
 parole semplici.
 
 **Non serve sapere C, assembly o cosa sia un "ring".** La documentazione parte
-da zero: vedi [`docs/00-parole-semplici.md`](build/buildfiles/docs/00-parole-semplici.md).
+da zero: vedi [`docs/00-parole-semplici.md`](build/local.os.build.files/docs/00-parole-semplici.md).
 
 ---
 
@@ -60,28 +60,42 @@ Dentro BrickOS ricordati di `dump` per scriverli su `disk.img`.
 
 ## 4. Comandi della shell
 
-I nomi sono quelli di Linux e non si traducono:
+I comandi sono un **albero per sottosistema**, con nomi fissi che non si
+traducono:
 
 ```
-ls  cd  pwd  cat  echo  touch  mkdir  rm  cp  mv  clear
-help  mount  umount  df  dump  set  reboot  uptime  ver  vi
+radice:   help  clear  echo  ver  uptime  pwd  ls  cd  cat  vi  mkdir
+          rm  touch  cp  mv  mount  umount  df  set  reboot  dump  run  exit
+rami:     system  system.memory  files  disk  screen  keyboard  config
 ```
 
-Esempi:
+Digitare un ramo apre la sottoshell: `files` porta al prompt `files> `, dove
+`remove 1.txt` e `rm 1.txt` valgono come `files remove 1.txt` dalla radice.
+`exit` torna su di un livello. Esempi:
 
 ```
 ls /
 help
+help files
+files
+remove prova.txt
+exit
+system memory read 0xB8000 16
 cat /config/shellcmd
 set language en_US
 set kb it
+run /packages/esempio/INSTALL
 df
 dump
 ```
 
-`/config/shellcmd` è l'elenco autoritativo: un comando esiste solo se compare
-lì **e** se il file dichiarato in `/tools/shell-tools` esiste davvero. Le
-lingue traducono solo i messaggi, mai i nomi dei comandi.
+`run <file>` esegue un file `INSTALL` scritto in `INSTALLSCRIPT`, il linguaggio
+dei pacchetti (vedi
+[`docs/13-installscript.md`](build/local.os.build.files/docs/13-installscript.md)).
+
+`/config/shellcmd` è il registro autoritativo: una chiave esiste solo se
+compare lì **e** se il file dichiarato in `/tools/shell-tools` esiste davvero.
+Le lingue traducono solo i messaggi, mai i nomi dei comandi.
 
 ## 5. Come è organizzato il progetto
 
@@ -92,40 +106,43 @@ BrickOS\
 ├── README.md                    questo file
 ├── AGENTS.md                    vincoli e stato per chi sviluppa
 └── build\
-    ├── buildfiles\              cosa entra nell'OS
+    ├── local.os.build.files\              cosa entra nell'OS
     │   ├── include.txt          una riga per cartella
     │   ├── kernel\              sorgenti, divisi per area (vedi sotto)
     │   ├── tools\               bootloader e dichiarazioni dei comandi
-    │   ├── files\  docs\  hardware\  config\
-    └── os.build.tools\          script di build, mkimage, gen_isr
+    │   ├── files\  docs\  hardware\  config\  packages\
+    └── local.os.build.tools\          script di build, mkimage, gen_isr
 ```
 
-Il kernel è diviso per aree, come l'albero dell'OS:
+Il kernel è diviso in 9 aree con nomi inglesi, come l'albero dell'OS; ogni
+file di codice ha un'intestazione che spiega ruolo, interfaccia, dipendenze e
+limiti:
 
 ```
 kernel\
-├── avvio\        start.asm, kernel.c       primo codice e ordine di avvio
-├── comune\       types.h, port.h, string   tipi e funzioni di testo
-├── schermo\      vga.c / vga.h             testo e colori
-├── memoria\      gdt.c / gdt.h             descrittori di memoria
-├── interrupt\    idt, isr, pic, timer      interrupt e clock
-├── tastiera\     keyboard.c / .h           lettura dei tasti
-├── disco\        ata.c / ata.h             lettura/scrittura settori
-├── file\         fs.c / fs.h               albero dei file in RAM
-└── shell\        shell.c / shell.h         prompt e comandi
+├── boot\          start.asm, kernel.c       primo codice e ordine di avvio
+├── common\        types.h, port.h, string   tipi, porte I/O e testo
+├── video\         vga.c / vga.h             testo, colori e kprintf
+├── memory\        gdt.c / gdt.h             descrittori di memoria
+├── interrupt\     idt, isr, pic, timer      interrupt e clock
+├── keyboard\      keyboard.c / .h           lettura dei tasti
+├── disk\          ata.c / ata.h             lettura/scrittura settori
+├── filesystem\    fs.c / fs.h               albero dei file in RAM e OSIMAGE1
+└── shell\         shell.c / shell.h         albero dei comandi e INSTALLSCRIPT
 ```
 
 La mappa completa, con cosa fa ogni file e come si legge un `.c`, è in
-[`docs/12-mappa-del-kernel.md`](build/buildfiles/docs/12-mappa-del-kernel.md).
+[`docs/12-mappa-del-kernel.md`](build/local.os.build.files/docs/12-mappa-del-kernel.md).
 
 ## 6. Documentazione
 
 | File | Per chi |
 |---|---|
-| [`docs/GUIDA.md`](build/buildfiles/docs/GUIDA.md) | uso pratico: setup, build, run, `/files` |
-| [`docs/COSA_CE.md`](build/buildfiles/docs/COSA_CE.md) | cosa si ha davanti, senza gergo |
-| [`docs/00-parole-semplici.md`](build/buildfiles/docs/00-parole-semplici.md) | C, kernel, ring, interrupt, settore... |
-| [`docs/12-mappa-del-kernel.md`](build/buildfiles/docs/12-mappa-del-kernel.md) | ogni cartella del kernel e come leggere il codice |
+| [`docs/GUIDA.md`](build/local.os.build.files/docs/GUIDA.md) | uso pratico: setup, build, run, `/files` |
+| [`docs/COSA_CE.md`](build/local.os.build.files/docs/COSA_CE.md) | cosa si ha davanti, senza gergo |
+| [`docs/00-parole-semplici.md`](build/local.os.build.files/docs/00-parole-semplici.md) | C, kernel, ring, interrupt, settore... |
+| [`docs/12-mappa-del-kernel.md`](build/local.os.build.files/docs/12-mappa-del-kernel.md) | ogni cartella e ogni file del kernel, come leggere il codice |
+| [`docs/13-installscript.md`](build/local.os.build.files/docs/13-installscript.md) | il linguaggio `INSTALLSCRIPT` dei file `INSTALL` |
 | `docs/01` … `docs/11` | il corso, dal BIOS ai file |
 | [`AGENTS.md`](AGENTS.md) | vincoli e checklist per chi modifica il progetto |
 
@@ -139,7 +156,7 @@ I documenti finiscono anche **dentro** l'OS: si leggono con
 | Setup si ferma su un download | controlla Internet e rilancia `-Action setup`; riprende da ciò che manca |
 | `manca nasm` / `manca i686-elf-gcc` | rilancia Setup; se hai appena installato Python, chiudi e riapri PowerShell |
 | QEMU non parte | rilancia Setup e accetta la finestra di Windows; oppure installalo da <https://qemu.weilnetz.de/w64/> |
-| Build fallisce su `troppi nodi` o arena | togli file da `build/buildfiles` o alza i limiti in `kernel/file/fs.h` e `mkimage.py` |
+| Build fallisce su `troppi nodi` o arena | togli file da `build/local.os.build.files` o alza i limiti in `kernel/filesystem/fs.h` e `mkimage.py` |
 | Un comando risponde `comando sconosciuto` | deve stare in `/config/shellcmd` e in `/tools/shell-tools` |
 
 ## 8. Stato

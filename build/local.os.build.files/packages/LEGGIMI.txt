@@ -1,0 +1,17 @@
+PACKAGES - pacchetti e script INSTALL
+=====================================
+
+Qui stanno gli esempi di pacchetti dentro l'immagine BrickOS.
+Un pacchetto e' una cartella con un file INSTALL scritto in INSTALLSCRIPT.
+
+Cosa cambia: l'installazione non e' piu' una lista di comandi da digitare a
+mano: `run <file>` esegue la procedura dentro l'OS, riga per riga.
+Cosa richiede: il file INSTALL deve iniziare con `INSTALLSCRIPT 1` e stare
+dentro l'immagine (cartella `packages` in `include.txt`); i comandi usati
+devono esistere in `/config/shellcmd`.
+
+Per eseguirlo dentro l'OS:
+
+    run /packages/esempio/INSTALL
+
+Il linguaggio e' descritto in /docs/13-installscript.md.

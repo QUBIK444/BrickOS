@@ -1,0 +1,97 @@
+# Registro autoritativo dei comandi: chiave = percorso della dichiarazione nell'OS.
+# La shell legge questo file all'avvio: se togli una riga, quella chiave non
+# esiste piu'; se il percorso dichiarato non c'e', la chiave resta ma non parte.
+# Una chiave senza punto e' un RAMO (sottoshell): digitandola si apre `<nome> `.
+# Una chiave con un punto e' una FOGLIA: `files remove 1.txt` oppure `files>` + `remove 1.txt`.
+# I nomi sono fissi, mai tradotti; le descrizioni stanno in /tools/shell-tools.
+
+# --- Radice: comandi diretti ---
+help    = /tools/shell-tools/help
+clear   = /tools/shell-tools/clear
+echo    = /tools/shell-tools/echo
+ver     = /tools/shell-tools/ver
+uptime  = /tools/shell-tools/uptime
+pwd     = /tools/shell-tools/pwd
+ls      = /tools/shell-tools/ls
+cd      = /tools/shell-tools/cd
+cat     = /tools/shell-tools/cat
+vi      = /tools/shell-tools/vi
+mkdir   = /tools/shell-tools/mkdir
+rm      = /tools/shell-tools/rm
+touch   = /tools/shell-tools/touch
+cp      = /tools/shell-tools/cp
+mv      = /tools/shell-tools/mv
+mount   = /tools/shell-tools/mount
+umount  = /tools/shell-tools/umount
+df      = /tools/shell-tools/df
+set     = /tools/shell-tools/set
+reboot  = /tools/shell-tools/reboot
+dump    = /tools/shell-tools/dump
+run     = /tools/shell-tools/run
+exit    = /tools/shell-tools/exit
+
+# --- Rami (sottoshell) ---
+system      = /tools/shell-tools/system
+system.memory = /tools/shell-tools/memory
+files       = /tools/shell-tools/files
+disk        = /tools/shell-tools/disk-branch
+screen      = /tools/shell-tools/screen
+keyboard    = /tools/shell-tools/keyboard-branch
+config      = /tools/shell-tools/config
+
+# --- Sottosistema system ---
+system.ver         = /tools/shell-tools/ver
+system.uptime      = /tools/shell-tools/uptime
+system.reboot      = /tools/shell-tools/reboot
+system.memory.read = /tools/shell-tools/mem-read
+system.memory.info = /tools/shell-tools/mem-info
+
+# --- Sottosistema files (alias: remove/rm, list/ls, show/cat, ...) ---
+files.help   = /tools/shell-tools/help
+files.clear  = /tools/shell-tools/clear
+files.ls     = /tools/shell-tools/ls
+files.list   = /tools/shell-tools/ls
+files.cd     = /tools/shell-tools/cd
+files.pwd    = /tools/shell-tools/pwd
+files.cat    = /tools/shell-tools/cat
+files.show   = /tools/shell-tools/cat
+files.vi     = /tools/shell-tools/vi
+files.edit   = /tools/shell-tools/vi
+files.mkdir  = /tools/shell-tools/mkdir
+files.touch  = /tools/shell-tools/touch
+files.create = /tools/shell-tools/touch
+files.rm     = /tools/shell-tools/rm
+files.remove = /tools/shell-tools/rm
+files.cp     = /tools/shell-tools/cp
+files.copy   = /tools/shell-tools/cp
+files.mv     = /tools/shell-tools/mv
+files.move   = /tools/shell-tools/mv
+
+# --- Sottosistema disk ---
+disk.df     = /tools/shell-tools/df
+disk.info   = /tools/shell-tools/df
+disk.mount  = /tools/shell-tools/mount
+disk.umount = /tools/shell-tools/umount
+disk.dump   = /tools/shell-tools/dump
+disk.set    = /tools/shell-tools/set
+disk.help   = /tools/shell-tools/help
+disk.clear  = /tools/shell-tools/clear
+
+# --- Sottosistema screen ---
+screen.clear = /tools/shell-tools/clear
+screen.color = /tools/shell-tools/color
+screen.help  = /tools/shell-tools/help
+
+# --- Sottosistema keyboard ---
+keyboard.layout = /tools/shell-tools/set
+keyboard.info   = /tools/shell-tools/set
+keyboard.help   = /tools/shell-tools/help
+keyboard.clear  = /tools/shell-tools/clear
+
+# --- Sottosistema config ---
+config.language = /tools/shell-tools/set
+config.layout   = /tools/shell-tools/set
+config.disk     = /tools/shell-tools/set
+config.commands = /tools/shell-tools/commands
+config.help     = /tools/shell-tools/help
+config.clear    = /tools/shell-tools/clear

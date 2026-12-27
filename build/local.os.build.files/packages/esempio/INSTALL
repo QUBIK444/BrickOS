@@ -1,0 +1,7 @@
+INSTALLSCRIPT 1
+# Esempio minimo di installazione: crea un file di prova in /files.
+package esempio
+echo Installazione del pacchetto esempio
+files touch /files/esempio.txt
+files ls /files
+system memory info

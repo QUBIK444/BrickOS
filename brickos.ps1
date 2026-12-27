@@ -42,8 +42,8 @@ $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $root    = $PSScriptRoot
-$content = Join-Path $root 'build\buildfiles'
-$tools   = Join-Path $root 'build\os.build.tools'
+$content = Join-Path $root 'build\local.os.build.files'
+$tools   = Join-Path $root 'build\local.os.build.tools'
 $disk    = Join-Path $root 'disk.img'
 $tmp     = Join-Path $env:TEMP 'opencode'
 
@@ -253,7 +253,7 @@ function Invoke-Setup {
         } catch { Write-Err "installazione QEMU fallita: $($_.Exception.Message)" }
     }
 
-    Write-Step 'contenuto build/buildfiles'
+    Write-Step 'contenuto build/local.os.build.files'
     if (Test-Path $content) { Write-Ok $content } else { Write-Err "manca $content" }
 
     Write-Host ''
@@ -272,7 +272,7 @@ function Show-FilesDiff {
         Write-Warn 'disk.img non esiste: non c e nulla da confrontare.'
         return
     }
-    Write-Title 'DIFFERENZE /files (disk.img  <->  build/buildfiles/files)'
+    Write-Title 'DIFFERENZE /files (disk.img  <->  build/local.os.build.files/files)'
     & $py (Join-Path $tools 'diskfiles.py') diff $disk (Join-Path $content 'files')
     if ($LASTEXITCODE -ne 0) { Write-Warn 'confronto non riuscito.' }
 }

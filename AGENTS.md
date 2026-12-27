@@ -4,26 +4,36 @@ Istruzioni per chi riprende questo progetto, con qualsiasi harness o agente.
 Leggi questo file prima di toccare qualcosa. Le regole qui sotto non sono
 preferenze: sono vincoli del progetto, e romperli significa rompere il corso.
 
-Ultimo aggiornamento: 12 dicembre 2026 - versione `v0.1.0-alpha.1` (albero
-kernel per aree + Setup automatico).
+Ultimo aggiornamento: 27 dicembre 2026 - versione `v0.1.0-alpha.1`
+(9 aree in inglese + file di codice documentati + shell ad albero +
+`INSTALLSCRIPT`).
 
 ## 1. Cos'è BrickOS
 
 Sistema operativo didattico scritto da zero, in italiano: bootloader in
 assembly, kernel C a 32 bit (VGA, tastiera, timer, PIC/IDT, ATA, VFS in RAM),
-shell con nomi di comando Linux, immagine disco raw da 8 MiB. L'obiettivo non è
+shell ad **albero di comandi per sottosistema**, `INSTALLSCRIPT` per i file
+`INSTALL` dei pacchetti, immagine disco raw da 8 MiB. L'obiettivo non è
 imitare Linux: è mostrare ogni pezzo e spiegarlo a chi non è tecnico.
 
 Il progetto è ospitato su `github.com/qubik444/BrickOS`.
 
 ## 2. Vincoli non negoziabili
 
-1. **Nomi dei comandi fissi.** `ls`, `cd`, `cat`, `pwd`, `mkdir`, `rm`, `cp`,
-   `mv`, `echo`, `clear`, `help`, `touch`, `vi`, `mount`, `umount`, `df`,
-   `dump`, `set`, `reboot`, `uptime`, `ver`. La lingua traduce solo i messaggi,
-   mai i nomi. Un nome vecchio o diverso deve rispondere `comando sconosciuto`.
-2. **`/config/shellcmd` è autoritativo.** Un comando esiste solo se compare lì
-   e se il file dichiarato in `/tools/shell-tools` esiste.
+1. **Nomi dei comandi fissi, organizzati in albero.** Radice: `help`, `clear`, `echo`,
+   `ver`, `uptime`, `pwd`, `ls`, `cd`, `cat`, `vi`, `mkdir`, `rm`, `touch`,
+   `cp`, `mv`, `mount`, `umount`, `df`, `set`, `reboot`, `dump`, `run`, `exit`.
+   Rami: `system`, `system.memory`, `files`, `disk`, `screen`, `keyboard`,
+   `config`; foglie puntate come `files.remove`, `files.rm`,
+   `system.memory.read`, `screen.color`, `config.commands`. Digitare solo un
+   ramo apre `files>` e lì valgono le stesse foglie del ramo. La lingua
+   traduce solo i messaggi, mai i nomi. Un nome vecchio o diverso deve
+   rispondere `comando sconosciuto`.
+2. **`/config/shellcmd` è autoritativo.** Una chiave (ramo o foglia) esiste
+   solo se compare lì e se il file dichiarato in `/tools/shell-tools` esiste.
+   I file `INSTALL` usano `INSTALLSCRIPT 1` e righe di comandi della shell
+   eseguite da `run <file>`; non possono usare `run`, `mount`, `umount`,
+   `reboot`, `vi` o `exit`.
 3. **Un solo disco, raw.** `disk.img` da 8 MiB, magica `OSIMAGE1` a LBA 136.
    Niente qcow2, niente conversioni, niente BrickFS, niente inode/bitmap/
    journal/snapshot.
@@ -45,25 +55,26 @@ BrickOS\
 ├── README.md                   setup rapido visibile su GitHub
 ├── AGENTS.md                   questo file (solo host, non entra nell'OS)
 └── build\
-    ├── buildfiles\             INPUT: tutto ciò che entra nell'OS
+    ├── local.os.build.files\             INPUT: tutto ciò che entra nell'OS
     │   ├── include.txt         una riga per cartella da copiare
     │   ├── kernel\             sorgenti divisi per area + link.ld + kernel.bin
-    │   │   ├── avvio\          start.asm, kernel.c
-    │   │   ├── comune\         types.h, port.h, string.c/.h
-    │   │   ├── schermo\        vga.c/.h
-    │   │   ├── memoria\        gdt.c/.h
+    │   │   ├── boot\           start.asm, kernel.c
+    │   │   ├── common\         types.h, port.h, string.c/.h
+    │   │   ├── video\          vga.c/.h
+    │   │   ├── memory\         gdt.c/.h
     │   │   ├── interrupt\      idt, isr, isr_stubs.asm, pic, timer
-    │   │   ├── tastiera\       keyboard.c/.h
-    │   │   ├── disco\          ata.c/.h
-    │   │   ├── file\           fs.c/.h
+    │   │   ├── keyboard\       keyboard.c/.h
+    │   │   ├── disk\           ata.c/.h
+    │   │   ├── filesystem\     fs.c/.h
     │   │   └── shell\          shell.c/.h
     │   ├── tools\boot-tools\   stage1.asm/bin, stage2.asm/bin
-    │   ├── tools\shell-tools\  una dichiarazione per comando
+    │   ├── tools\shell-tools\  una dichiarazione per comando e per ramo
     │   ├── files\              /files predefiniti
-    │   ├── docs\               GUIDA, COSA_CE, README, 00-12
+    │   ├── docs\               GUIDA, COSA_CE, README, 00-13
     │   ├── hardware\           video, keyboard, timer, disks/disk1.part1
-    │   └── config\             shellcmd, config-assets/languages|kblayout
-    └── os.build.tools\         esecutori (solo host)
+    │   ├── config\             shellcmd, config-assets/languages|kblayout
+    │   └── packages\           esempi di pacchetti con file INSTALL
+    └── local.os.build.tools\         esecutori (solo host)
         ├── build.ps1           compila bootloader + kernel
         ├── toolpaths.ps1       percorsi di nasm/gcc/ld/objcopy/qemu/python
         ├── mkimage.py          crea disk.img e valida i limiti del VFS
@@ -77,8 +88,10 @@ diretto, ma non è il flusso consigliato.
 
 **Regola delle aree:** ogni cartella del kernel è anche un percorso di include
 (`-I`). Dentro i `.c` si scrive `#include "vga.h"`, non
-`#include "schermo/vga.h"`. Se aggiungi una cartella, aggiungila anche a
+`#include "video/vga.h"`. Se aggiungi una cartella, aggiungila anche a
 `$dirs` in `build.ps1` e a `KERNEL_DIRS` nel `Makefile`.
+Ogni file di codice (`.c`, `.h`, `.asm`, `link.ld`, script host) ha
+un'intestazione con ruolo, interfaccia, dipendenze e limiti.
 
 ## 4. Setup, build e run
 
@@ -117,13 +130,13 @@ Se il compilatore manca ma `kernel.bin`, `stage1.bin`, `stage2.bin` esistono,
 la Build ricrea solo `disk.img` (fallback voluto). Se mancano anche i binari,
 la Build si ferma spiegando cosa manca.
 
-Linux/WSL: `make -C build/os.build.tools` (target `image`, `run`, `clean`).
+Linux/WSL: `make -C build/local.os.build.tools` (target `image`, `run`, `clean`).
 Serve `nasm`, `gcc -m32`, `ld`, `objcopy`, `python3`, `qemu-system-i386`.
 
 ## 5. Come funziona la build
 
 1. `build.ps1`: `nasm` per stage1/stage2; `gen_isr.py`; `nasm` per
-   `avvio/start.asm` e `interrupt/isr_stubs.asm`; per ogni area
+   `boot/start.asm` e `interrupt/isr_stubs.asm`; per ogni area
    `gcc -ffreestanding -fno-pic -O2 -I kernel\<area>`; `ld -T link.ld`;
    `objcopy -O binary`.
 2. Ogni `.c` produce il `.o` nella propria cartella; `kernel.elf` e
@@ -133,7 +146,7 @@ Serve `nasm`, `gcc -m32`, `ld`, `objcopy`, `python3`, `qemu-system-i386`.
    LBA 136; lascia zero il resto.
 4. `include.txt`: le righe normali copiano una cartella ricorsivamente; `@x`
    crea solo la cartella vuota. `.o` e `.elf` sono saltati. `kernel.bin` NON
-   viene copiato nell'albero: è già nella zona di boot e occuperebbe 26 KiB
+   viene copiato nell'albero: è già nella zona di boot e occuperebbe 33 KiB
    dell'arena in RAM.
 
 Per aggiungere un sorgente C: crea il file nell'area giusta, aggiungi il nome
@@ -156,19 +169,19 @@ Little endian. La radice `/` non è una voce: la crea il kernel.
 
 | Costante | Valore | Dove |
 |---|---|---|
-| `FS_NAME_MAX` | 32 | `kernel/file/fs.h` |
-| `FS_FILE_MAX` | 32.768 | `kernel/file/fs.h` |
-| `FS_ARENA_SIZE` | 393.216 (384 KiB) | `kernel/file/fs.h` |
-| `MAX_NODES` | 160 | `kernel/file/fs.c` |
+| `FS_NAME_MAX` | 32 | `kernel/filesystem/fs.h` |
+| `FS_FILE_MAX` | 65.536 | `kernel/filesystem/fs.h` |
+| `FS_ARENA_SIZE` | 393.216 (384 KiB) | `kernel/filesystem/fs.h` |
+| `MAX_NODES` | 160 | `kernel/filesystem/fs.c` |
 
 `mkimage.py` ricopia queste costanti e si ferma con un errore chiaro se
 l'immagine le supera. Lo stato aggiornato (nodi e byte usati) lo stampa ogni
 Build: riportalo qui e in `docs/11-albero-e-bit.md` quando cambia molto.
 
 L'arena è nel BSS del kernel: `link.ld` verifica che `_ebss < 0xA0000`.
-Oggi `_ebss` è `0x99664`: restano circa 27 KB prima del limite, quindi la
-prossima crescita va fatta con misura (Build + `i686-elf-nm kernel.elf`).
-Lo stack sta a `0x130000`, sopra il BSS, in `avvio/start.asm`.
+Oggi `_ebss` è `0x8F1A4`: restano circa 69 KB prima del limite. I buffer di
+configurazione della shell sono `SHELL_CFG_MAX = 8192` in BSS, scollegati da
+`FS_FILE_MAX`. Lo stack sta a `0x130000`, sopra il BSS, in `boot/start.asm`.
 
 ## 8. Salvataggio e `/files`
 
@@ -177,7 +190,7 @@ LBA 136. Ogni Build ricrea `disk.img` da zero, quindi:
 
 - `-Files keep`: esporta `/files` da `disk.img` nell'host (specchio esatto) e
   lo usa per la nuova immagine;
-- `-Files reset`: ignora l'immagine, usa i predefiniti in `buildfiles/files`;
+- `-Files reset`: ignora l'immagine, usa i predefiniti in `local.os.build.files/files`;
 - `-Files merge`: importa dall'immagine e lascia anche i file host in più.
 
 `diskfiles.py list|diff|export [--mirror]` è lo strumento che legge `/files`
@@ -186,10 +199,13 @@ senza avviare QEMU.
 ## 9. Stato attuale e cose da sapere
 
 - L'immagine committata è valida: `OSIMAGE1` a 69.632, MBR `55 AA`,
-  8.388.608 byte. Stato tipico: 100/160 nodi e circa 190 KB/384 KB di arena
-  (i numeri esatti li stampa ogni Build).
-- Il kernel è stato diviso per aree; i vecchi percorsi piatti non esistono
-  più. Ogni riferimento in doc/commenti deve usare `kernel/<area>/<file>`.
+  8.388.608 byte. Stato attuale: 118/160 nodi, ~235/384 KiB di arena
+  (117 voci nell'immagine); `kernel.bin` 33.504 byte, `_ebss = 0x8F1A4`.
+- Il kernel è diviso in 9 aree con nomi inglesi (`boot`, `common`, `video`,
+  `memory`, `interrupt`, `keyboard`, `disk`, `filesystem`, `shell`); i vecchi
+  percorsi piatti e i nomi italiani non esistono più. Ogni riferimento in
+  doc/commenti deve usare `kernel/<area>/<file>`; ogni file di codice ha
+  intestazione documentale.
 - La toolchain e QEMU possono ora essere installati da `Setup`; se sulla
   macchina mancano, la Build in modalità "solo immagine" resta possibile
   grazie ai `.bin` committati.
@@ -206,7 +222,7 @@ Struttura (sempre):
 ```powershell
 Format-Hex .\disk.img -Offset 69632 -Count 8     # deve mostrare OSIMAGE1
 Format-Hex .\disk.img -Offset 510 -Count 2       # deve mostrare 55 AA
-python .\build\os.build.tools\diskfiles.py list .\disk.img
+python .\build\local.os.build.tools\diskfiles.py list .\disk.img
 ```
 
 Build completa (con toolchain):
@@ -228,12 +244,20 @@ ls /
 ls /kernel
 cat /kernel/LEGGIMI.txt
 help
+help files
+files
+ls
+exit
+system memory read 0xB8000 16
+system memory info
 cat /config/shellcmd
 set language en_US
 set language it_IT
 set kb it
+run /packages/esempio/INSTALL
 df
 touch /files/prova
+files remove /files/prova.txt
 ls /files
 dump
 umount hw:disk1.part1
@@ -242,21 +266,27 @@ ls /files              # deve mostrare ancora prova
 ```
 
 Poi ricostruisci con `-Files keep` e verifica che `/files/prova` torni. Prova
-anche nomi vecchi (`snap`, `lang`, `dir`) e verifica `comando sconosciuto`.
+anche nomi vecchi (`snap`, `lang`, `dir`) e comandi fuori dal registro per
+verificare `comando sconosciuto`.
 
-## 11. Come aggiungere un comando
+## 11. Come aggiungere un comando o un alias
 
-1. Dichiarazione in `kernel/shell/shell.c` (funzione + riga nella tabella).
-2. File in `build/buildfiles/tools/shell-tools/<nome>` con una riga di
-   descrizione (la legge `help`).
-3. Riga `<nome> = /tools/shell-tools/<nome>` in
-   `build/buildfiles/config/shellcmd`.
-4. Build, poi `dump` non serve: il registro è nell'immagine.
-5. Nome fisso: non tradurlo.
+1. Dichiarazione in `kernel/shell/shell.c` (funzione + riga nella tabella;
+   `fn == 0` per un ramo che apre la sottoshell).
+2. File in `build/local.os.build.files/tools/shell-tools/<nome>` con una riga di
+   descrizione (la legge `help`). Per un alias puoi puntare allo stesso file
+   della funzione già esistente.
+3. Riga `<chiave> = /tools/shell-tools/<nome>` in
+   `build/local.os.build.files/config/shellcmd`, con punti per l'albero
+   (es. `files.remove = /tools/shell-tools/rm`).
+4. Se stampi nuovi messaggi, aggiungi le chiavi a **tutti** i `.lng` in
+   `config/config-assets/languages/`, altrimenti compare la chiave stessa.
+5. Build, poi `dump` non serve: il registro è nell'immagine.
+6. Nome fisso: non tradurlo.
 
 ## 12. Come aggiungere o cambiare la documentazione
 
-- I testi utente stanno in `build/buildfiles/docs` e finiscono in `/docs`.
+- I testi utente stanno in `build/local.os.build.files/docs` e finiscono in `/docs`.
 - Aggiorna in cascata: `docs/README.txt` (indice), tabella documenti in
   `GUIDA.md`, tabella in `11-albero-e-bit.md` se cambia l'albero, e
   `README.md` in radice se cambia il setup.
@@ -277,7 +307,12 @@ anche nomi vecchi (`snap`, `lang`, `dir`) e verifica `comando sconosciuto`.
 - Su Windows i due punti non sono validi nei nomi: `disk1.part1` →
   `hw:disk1.part1` solo dentro l'immagine.
 - Le cartelle del kernel sono anche include path: non usare percorsi tipo
-  `"schermo/vga.h"` negli `#include`.
+  `"video/vga.h"` negli `#include`.
+- `FS_FILE_MAX` è 65536, ma i buffer di configurazione in BSS della shell
+  restano `SHELL_CFG_MAX = 8192`: non usarli per file grossi.
+- La tokenizzazione accetta massimo 7 argomenti e righe da 256 byte; gli
+  script `INSTALLSCRIPT` non possono richiamare `run`, `mount`, `umount`,
+  `reboot`, `vi` o `exit`.
 - PowerShell: dentro le stringhe, `"$VARIABILE: testo"` è un errore di
   parsing; usa `"${VARIABILE}: testo"`.
 
