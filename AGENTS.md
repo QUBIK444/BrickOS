@@ -4,7 +4,7 @@ Istruzioni per chi riprende questo progetto, con qualsiasi harness o agente.
 Leggi questo file prima di toccare qualcosa. Le regole qui sotto non sono
 preferenze: sono vincoli del progetto, e romperli significa rompere il corso.
 
-Ultimo aggiornamento: 27 dicembre 2026 - versione `v0.1.0-alpha.1`
+Ultimo aggiornamento: 27 dicembre 2026 - versione `v0.2.0-alpha.1`
 (9 aree in inglese + file di codice documentati + shell ad albero +
 `INSTALLSCRIPT`).
 
