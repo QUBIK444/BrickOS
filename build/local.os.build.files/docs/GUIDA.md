@@ -162,34 +162,39 @@ radice:   help  clear  echo  ver  uptime  pwd  ls  cd  cat  vi  mkdir
 rami:     system  system.memory  files  disk  screen  keyboard  config
 ```
 
-Digitare un ramo apre la sottoshell (`files> `): dentro valgono gli stessi
-comandi del ramo, per esempio `remove 1.txt` oppure `rm 1.txt`. `exit` torna
-su di un livello. Dalla radice si può scrivere anche il percorso intero:
-`files remove 1.txt`, `system memory read 0xB8000 16`.
+All'avvio la shell è la **radice delle sottoshell**: `help` elenca i rami e
+digitando un ramo si apre la sottoshell (`files> `), dove valgono i comandi
+del ramo, per esempio `remove 1.txt` oppure `rm 1.txt`. `exit` torna su di un
+livello. Dentro un ramo si può scrivere anche il percorso intero:
+`files remove 1.txt`, `system memory read 0xB8000 16`. Con `set default
+subshell <ramo|none>` si sceglie quale sottoshell aprire all'avvio.
 
 Esempi:
 
 ```
-ls /
 help
-help files
 files
 remove prova.txt
 exit
-system memory read 0xB8000 16
-cat /config/shellcmd
+system
+memory
+read 0xB8000 16
+exit
+exit
+config
 set language en_US
+set default subshell files
 set kb it
 run /packages/esempio/INSTALL
-df
 dump
 ```
 
 `/config/shellcmd` è il registro autoritativo: una chiave esiste solo se
 compare lì e se il file dichiarato in `/tools/shell-tools` esiste davvero.
 `help` legge le descrizioni da quei file. La lingua cambia solo i messaggi:
-i nomi dei comandi restano identici. `run` esegue un file `INSTALL` scritto in
-`INSTALLSCRIPT` (vedi `13-installscript.md`).
+i nomi dei comandi restano identici. `set language` salva la scelta in
+`/config/default-language`, così resta attiva dopo il riavvio. `run` esegue un
+file `INSTALL` scritto in `INSTALLSCRIPT` (vedi `13-installscript.md`).
 
 ## 8. I documenti
 

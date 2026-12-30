@@ -1,2 +1,2 @@
-set: lingua, tastiera e disco
+set: lingua, sottoshell predefinita, tastiera, disco
 Sorgente: kernel/shell/shell.c (dichiarazione: il loader di binari non c'e' ancora).

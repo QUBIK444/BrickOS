@@ -138,12 +138,15 @@ vieta i due punti; dentro l'OS diventa `hw:disk1.part1`.
 | File | Cosa contiene |
 |---|---|
 | `shellcmd` | il registro autoritativo: chiave puntata = percorso della dichiarazione |
+| `default-language`, `default-subshell` | lingua e sottoshell aperti all'avvio (salvati da `set`) |
 | `config-assets\languages\it_IT.lng` | messaggi in italiano |
 | `config-assets\languages\en_GB.lng`, `en_US.lng` | messaggi in inglese |
 | `config-assets\kblayout\it.kb`, `uk.kb`, `us.kb` | mappe della tastiera |
 
-`set language it_IT` e `set kb it` cambiano solo i messaggi e i tasti: i nomi
-dei comandi restano quelli di Linux.
+`set language it_IT` salva la lingua in `default-language` e la mantiene dopo
+il riavvio; `set default subshell files` (oppure `none`) salva la sottoshell
+predefinita. `set kb it` cambia solo i tasti: i nomi dei comandi non si
+traducono mai.
 
 ### 1.4 `build\local.os.build.tools\`
 
@@ -318,7 +321,7 @@ strani, per non dipendere da una codifica.
 
 L'arena è come un quaderno condiviso: ogni file occupa una pagina, e la somma
 non può superare 384 KiB. I documenti sono la parte più grossa: oggi l'immagine
-usa 118 nodi su 160 e circa 235 KB su 384 KB (117 voci nell'immagine).
+usa 120 nodi su 160 e circa 238 KB su 384 KB (119 voci nell'immagine).
 `mkimage.py` stampa i numeri
 esatti e si ferma se sfori, invece di produrre un disco che all'avvio farebbe
 scattare l'albero minimo di emergenza.
@@ -368,7 +371,7 @@ l'immagine non è quella che credi.
 | MBR con una entry vera | il BIOS non la usa, ma documenta il layout |
 | tipo `0x7B` | valore non assegnato: segnala un formato nostro |
 | immagine raw da 8 MiB | QEMU la apre senza conversioni; un solo formato |
-| arena da 384 KiB | sta nei 640 KiB di memoria bassa; `_ebss = 0x8F1A4`, ~69 KiB liberi prima di `0xA0000` |
+| arena da 384 KiB | sta nei 640 KiB di memoria bassa; `_ebss = 0x8F884`, ~66 KiB liberi prima di `0xA0000` |
 | nomi ASCII | nessuna dipendenza da codifiche o lingue |
 
 Il compromesso: 8 MiB sono pochi e l'arena è già quasi piena. Quando servirà

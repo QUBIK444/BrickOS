@@ -53,7 +53,7 @@ Dentro l'OS la stessa cartella si vede come `/kernel/...`: puoi leggerla con
 | `keyboard\` | `keyboard.c`, `keyboard.h` | IRQ1 da porta `0x60`, tabelle US (caricabili da `.kb`), Shift, ring buffer; `kb_getc()`, `kgetline()` con echo/backspace, `kb_load()`. Deposita `active_kb_file`. |
 | `disk\` | `ata.c`, `ata.h` | ATA PIO LBA28 sulle porte `0x1F0..0x1F7`, `ata_init()`, `ata_read_sector(lba, buf)`, `ata_write_sector(lba, buf)`: 512 byte per chiamata, polling con timeout, niente DMA/IRQ14. |
 | `filesystem\` | `fs.c`, `fs.h` | VFS in RAM: `MAX_NODES=160`, arena `FS_ARENA_SIZE=393216`, `FS_FILE_MAX=65536`, `FS_NAME_MAX=32`. `fs_load_image()` e `fs_dump_image()` gestiscono `OSIMAGE1` da LBA 136; `fs_minimal_tree()` è l'albero di emergenza. Le modifiche restano in RAM fino a `dump`. |
-| `shell\` | `shell.c`, `shell.h` | REPL ad **albero di comandi** letto da `/config/shellcmd`, sottoshell (`files>`, `system>`, ...), alias, `system memory read`, interprete `INSTALLSCRIPT` (`run <file>`). Righe da 256 byte, 8 token, nessun heap né processi; buffer di configurazione in BSS (`SHELL_CFG_MAX=8192`). |
+| `shell\` | `shell.c`, `shell.h` | REPL ad **albero di comandi** letto da `/config/shellcmd`: parte dalla radice delle sottoshell, `help` le elenca, `set default subshell` e `set language` salvano le preferenze in `/config` e nell'immagine; sottoshell (`files>`, `system>`, ...), alias, `system memory read`, interprete `INSTALLSCRIPT` (`run <file>`). Righe da 256 byte, 8 token, nessun heap né processi; buffer di configurazione in BSS (`SHELL_CFG_MAX=8192`). |
 
 ## 3. Perché l'ordine di avvio è quello
 

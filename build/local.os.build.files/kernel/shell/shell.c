@@ -8,12 +8,16 @@
  *   Ogni riga di /config/shellcmd dichiara una chiave puntata:
  *       files.remove = /tools/shell-tools/rm
  *   Un prefisso senza foglia e' un RAMO (per esempio `files`, `system`,
- *   `system.memory`): digitarlo da solo apre la sottoshell con prompt
- *   `files> `, dove `remove 1.txt` vale esattamente come `files remove 1.txt`
- *   dal livello principale. Il registro e' autoritativo: una chiave esiste
- *   solo se compare li' e se il file dichiarato esiste davvero.
- *   `exit` torna al livello superiore. I comandi di root restano richiamabili
- *   da qualunque ramo (fallback), cosi' help/clear/ver funzionano sempre.
+ *   `system.memory`): digitarlo apre la sottoshell con prompt `files> `,
+ *   dove `remove 1.txt` (o `files remove 1.txt`) esegue il comando.
+ *   All'avvio la shell e' la RADICE DELLE SOTTSHELL: si possono solo aprire
+ *   i rami (e `help` per vederli); ogni altro comando va dato dentro un ramo.
+ *   I comandi di root restano richiamabili da qualunque ramo (fallback),
+ *   cosi' help/clear/set/run funzionano sempre.
+ *   `set default subshell <ramo|none>` sceglie il ramo aperto all'avvio e
+ *   `set language <nome>` salva la lingua: entrambi scrivono in /config e
+ *   aggiornano subito l'immagine. Il registro e' autoritativo: una chiave
+ *   esiste solo se compare in /config/shellcmd e se il file esiste davvero.
  *
  * INSTALLSCRIPT
  *   `run <file>` legge uno script il cui primo rigo utile e' `INSTALLSCRIPT 1`
@@ -38,6 +42,8 @@ extern char _ebss[];
 /* I file di configurazione letti dalla shell stanno in BSS: non serve riservare
  * FS_FILE_MAX per ciascuno (sarebbero 128 KiB inutili). */
 #define SHELL_CFG_MAX 8192
+
+static int split_path(const char *arg, fs_node_t **dir, char *name, u32 max);
 
 static fs_node_t *cwd;
 static char scope[64];               /* ramo attivo: "", "files", "system.memory"... */
@@ -91,6 +97,33 @@ static void copy_file_text(const char *path, char *dst)
     u32 i = 0;
     while (n->data[i] && i < SHELL_CFG_MAX - 1) { dst[i] = n->data[i]; i++; }
     dst[i] = 0;
+}
+
+static void read_config(const char *path, char *out, u32 max)
+{
+    out[0] = 0;
+    fs_node_t *n = fs_lookup(path, fs_root());
+    if (!n || n->is_dir) return;
+    u32 i = 0;
+    while (n->data[i] && i < max - 1) { out[i] = n->data[i]; i++; }
+    while (i > 0 && (out[i - 1] == '\n' || out[i - 1] == '\r' || out[i - 1] == ' ')) i--;
+    out[i] = 0;
+}
+
+/* Salva un file di configurazione in /config e lo scrive subito in disk.img:
+ * la scelta di lingua e di sottoshell predefinita sopravvive al riavvio. */
+static int save_config(const char *path, const char *value)
+{
+    fs_node_t *n = fs_lookup(path, fs_root());
+    if (n && n->is_dir) return 0;
+    if (!n) {
+        fs_node_t *dir = 0;
+        char name[FS_NAME_MAX];
+        if (!split_path(path, &dir, name, sizeof name)) return 0;
+        if (!dir || !dir->is_dir) return 0;
+        n = fs_create(dir, name, value);
+    } else fs_setdata(n, value);
+    return n && fs_dump_image();
 }
 
 static void refresh_lang(void)
@@ -297,6 +330,12 @@ static cmd_fn find_command(const char *name, int *is_branch)
     return c.fn;
 }
 
+static int is_branch_key(const char *name)
+{
+    int is_branch = 0;
+    return find_command(name, &is_branch) != (cmd_fn)-1 && is_branch;
+}
+
 /* La descrizione dentro /tools/shell-tools/<nome> e' il primo rigo del file:
  * modifichi il file, `help` cambia senza ricompilare il kernel. */
 static void print_desc(const char *name, const char *path)
@@ -319,6 +358,8 @@ static void print_desc(const char *name, const char *path)
 typedef struct {
     const char *prefix;         /* "" = radice, "files." = ramo files */
     int branches_only;
+    int count_only;             /* conta senza stampare */
+    int count;
 } help_ctx_t;
 
 static int has_dot(const char *s)
@@ -338,9 +379,12 @@ static void cb_help(const char *name, const char *path, void *opaque)
     } else if (has_dot(name)) {
         return;                                /* in radice solo i comandi root */
     }
+    int is_branch = 0;
+    if (find_command(name, &is_branch) == (cmd_fn)-1 || is_branch != h->branches_only)
+        return;
+    h->count++;
+    if (h->count_only) return;
     if (h->branches_only) {
-        int is_branch = 0;
-        if (find_command(name, &is_branch) == (cmd_fn)-1 || !is_branch) return;
         char label[FS_NAME_MAX + 2];
         u32 i = 0;
         while (name[i] && i < FS_NAME_MAX) { label[i] = name[i]; i++; }
@@ -356,23 +400,40 @@ static void cb_help(const char *name, const char *path, void *opaque)
 static void cmd_help(int argc, char **argv)
 {
     char prefix[64] = "";
+    int at_root = (scope[0] == 0 && script_depth == 0);
     if (argc > 1) {
         u32 i = 0;
         while (argv[1][i] && i < sizeof prefix - 1) { prefix[i] = argv[1][i]; i++; }
         prefix[i] = 0;
         if (i > 0 && prefix[i - 1] == '.') prefix[i - 1] = 0;
+        at_root = 0;
+    } else if (!at_root) {
+        strcpy(prefix, scope);
     }
     u32 plen = strlen(prefix);
     if (plen && plen + 1 < sizeof prefix) { prefix[plen] = '.'; prefix[plen + 1] = 0; }
 
     vga_putc('\n');
-    say("help.title"); kprintf("\n");
-    help_ctx_t ctx = { prefix, 1 };
-    scan_shellcmd(cb_help, &ctx);      /* rami (sottoshell) */
-    ctx.branches_only = 0;
-    scan_shellcmd(cb_help, &ctx);      /* foglie */
+    help_ctx_t ctx = { prefix, 1, 1, 0 };
+    scan_shellcmd(cb_help, &ctx);      /* conta i rami (sottoshell) */
+    if (ctx.count) {
+        say("help.shells"); kprintf("\n");
+        ctx.count_only = 0; ctx.count = 0;
+        scan_shellcmd(cb_help, &ctx);
+    }
+    if (!at_root) {
+        ctx.branches_only = 0; ctx.count_only = 1; ctx.count = 0;
+        scan_shellcmd(cb_help, &ctx);  /* conta le foglie del ramo */
+        if (ctx.count) {
+            say("help.title"); kprintf("\n");
+            ctx.count_only = 0; ctx.count = 0;
+            scan_shellcmd(cb_help, &ctx);
+        }
+    }
     vga_putc('\n');
-    if (prefix[0]) say("msg.helphint"); else say("msg.roothelp");
+    if (at_root) say("help.roothint");
+    else if (prefix[0]) say("msg.helphint");
+    else say("msg.roothelp");
     kprintf("\n");
 }
 
@@ -817,8 +878,33 @@ static void cmd_set(int argc, char **argv)
         active_lang_path[i] = 0;
 
         refresh_lang();
+        if (!save_config("/config/default-language", name)) {
+            fail("err.write"); kprintf("\n"); return;
+        }
         say("msg.langset");
         kprintf(": %s (%s)\n", active_lang_name, active_lang_locale);
+        return;
+    }
+
+    if (!strcmp(argv[1], "default")) {
+        char cur[FS_NAME_MAX];
+        read_config("/config/default-subshell", cur, sizeof cur);
+        int show = (argc == 2 || (argc == 3 && !strcmp(argv[2], "subshell")));
+        const char *val = 0;
+        if (argc == 4 && !strcmp(argv[2], "subshell")) val = argv[3];
+        else if (argc == 3 && !show) val = argv[2];
+        else if (!show) { fail("err.usage_set"); kprintf("\n"); return; }
+        if (show) {
+            say("msg.default"); kprintf(": %s\n", cur[0] ? cur : "none");
+            return;
+        }
+        if (strcmp(val, "none") && !is_branch_key(val)) {
+            fail("err.badsubshell"); kprintf(": %s\n", val); return;
+        }
+        if (!save_config("/config/default-subshell", val)) {
+            fail("err.write"); kprintf("\n"); return;
+        }
+        say("msg.saved"); kprintf(": %s\n", val);
         return;
     }
 
@@ -1009,6 +1095,18 @@ static void execute_line(int argc, char **argv)
         return;
     }
 
+    /* Radice delle sottoshell: non esegue comandi, apre solo i rami. */
+    if (script_depth == 0 && !scope[0]) {
+        if (!strcmp(argv[0], "help")) { cmd_help(argc, argv); return; }
+        if (argc != 1 || !is_branch_key(argv[0])) {
+            fail("err.entersub"); kprintf("\n"); return;
+        }
+        strcpy(scope, argv[0]);
+        say("msg.scope"); kprintf(": %s\n", scope);
+        cmd_help(1, argv);
+        return;
+    }
+
     char candidate[96] = "";
     if (script_depth == 0 && scope[0]) strcpy(candidate, scope);
     int consumed = 0;
@@ -1171,8 +1269,29 @@ void shell_run(void)
     cwd = (start && start->is_dir) ? start : fs_root();
     scope[0] = 0;
     script_depth = 0;
-    refresh_lang();
     refresh_shellcmd();
+
+    char saved[FS_NAME_MAX];
+    read_config("/config/default-language", saved, sizeof saved);
+    if (saved[0]) {
+        char full[FS_NAME_MAX], path[128];
+        const char *name = with_ext(saved, ".lng", full, sizeof full);
+        if (valid_name(name, ".lng")) {
+            u32 i = 0;
+            const char *pre = "/config/config-assets/languages/";
+            while (*pre && i < sizeof path - 1) path[i++] = *pre++;
+            for (u32 j = 0; name[j] && i < sizeof path - 1; j++) path[i++] = name[j];
+            path[i] = 0;
+            fs_node_t *n = fs_lookup(path, fs_root());
+            if (n && !n->is_dir && cfg_find(n->data, "language"))
+                strcpy(active_lang_path, path);
+        }
+    }
+    refresh_lang();
+
+    read_config("/config/default-subshell", saved, sizeof saved);
+    if (saved[0] && strcmp(saved, "none") && is_branch_key(saved))
+        strcpy(scope, saved);
 
     vga_setcolor(0x0A, 0x00);
     say("title"); kprintf("\n");

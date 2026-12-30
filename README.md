@@ -69,23 +69,29 @@ radice:   help  clear  echo  ver  uptime  pwd  ls  cd  cat  vi  mkdir
 rami:     system  system.memory  files  disk  screen  keyboard  config
 ```
 
-Digitare un ramo apre la sottoshell: `files` porta al prompt `files> `, dove
-`remove 1.txt` e `rm 1.txt` valgono come `files remove 1.txt` dalla radice.
-`exit` torna su di un livello. Esempi:
+All'avvio la shell è la **radice delle sottoshell**: `help` elenca i rami e
+digitando un ramo si apre la sottoshell (`files` porta al prompt `files> `,
+dove `remove 1.txt` e `rm 1.txt` valgono come `files remove 1.txt` da un
+ramo). `exit` torna su di un livello. `set default subshell <ramo|none>`
+sceglie il ramo aperto all'avvio. Esempi:
 
 ```
-ls /
 help
-help files
 files
 remove prova.txt
 exit
-system memory read 0xB8000 16
-cat /config/shellcmd
+system
+memory
+read 0xB8000 16
+exit
+exit
+config
 set language en_US
+set default subshell files
 set kb it
 run /packages/esempio/INSTALL
-df
+exit
+disk
 dump
 ```
 
@@ -95,7 +101,8 @@ dei pacchetti (vedi
 
 `/config/shellcmd` è il registro autoritativo: una chiave esiste solo se
 compare lì **e** se il file dichiarato in `/tools/shell-tools` esiste davvero.
-Le lingue traducono solo i messaggi, mai i nomi dei comandi.
+Le lingue traducono solo i messaggi, mai i nomi dei comandi; `set language`
+salva la scelta in `/config/default-language` e la mantiene dopo il riavvio.
 
 ## 5. Come è organizzato il progetto
 

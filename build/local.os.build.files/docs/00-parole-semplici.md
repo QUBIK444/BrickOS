@@ -136,6 +136,7 @@ Il compilatore non sa dove sta: la build gli dice le cartelle da cercare
 |---|---|---|
 | **comando** | una parola fissa che la shell capisce, per esempio `files remove 1.txt` | un ordine dato al computer |
 | **ramo** | un gruppo di comandi (`files`, `system`, `disk`, ...) | un reparto di un negozio |
+| **radice delle sottoshell** | il punto di partenza della shell: `help` elenca i rami e non esegue comandi | l'atrio da cui si sceglie il reparto |
 | **sottoshell** | il prompt che si apre entrando in un ramo, per esempio `files> ` | essere entrati nel reparto |
 | **alias** | un altro nome per lo stesso comando: `remove` e `rm` fanno la stessa cosa | due modi di chiedere la stessa cosa |
 | **`/config/shellcmd`** | il registro che decide quali comandi esistono | l'elenco ufficiale dei reparti |
@@ -143,7 +144,9 @@ Il compilatore non sa dove sta: la build gli dice le cartelle da cercare
 | **`INSTALLSCRIPT`** | il linguaggio del file `INSTALL`, eseguito da `run <file>` | la ricetta che la shell legge da sola |
 
 I nomi dei comandi sono fissi e non si traducono: cambiando lingua cambiano
-solo i messaggi. `13-installscript.md` spiega il formato di `INSTALLSCRIPT`.
+solo i messaggi, e `set language` salva la scelta per il riavvio successivo.
+Con `set default subshell <ramo|none>` si sceglie il reparto da aprire
+automaticamente. `13-installscript.md` spiega il formato di `INSTALLSCRIPT`.
 
 ## 8. Emulatore e strumenti
 

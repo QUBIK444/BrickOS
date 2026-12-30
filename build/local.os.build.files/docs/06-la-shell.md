@@ -9,15 +9,22 @@ non è un binario avviabile, anche se `/tools/shell-tools/` contiene un file per
 ogni comando. Il loader che renderà quei file eseguibili verrà dopo.
 
 **Cosa cambia:** i comandi non sono più una lista piatta ma un **albero per
-sottosistema**. `files remove 1.txt` e `files rm 1.txt` fanno la stessa cosa;
-digitare solo `files` apre il prompt `files>` dove `remove 1.txt` e `rm 1.txt`
-valgono esattamente come dal prompt principale. Allo stesso modo
-`system memory read 0xB8000 16` si può scrivere anche entrando in `system>`
-poi `memory>` e poi `read 0xB8000 16`.
+sottosistema**. All'avvio la shell è la **radice delle sottoshell**: mostra il
+prompt `user@brickos./files>` (la cartella di lavoro è `/files`), ma non
+esegue comandi: `help` elenca le sottoshell e si entra digitando il nome di un
+ramo, per esempio `files`, che apre `files>`. Dentro `files>` valgono `remove
+1.txt` e `rm 1.txt`; allo stesso modo `system memory read 0xB8000 16` si può
+scrivere entrando in `system>` poi `memory>` e poi `read 0xB8000 16`. Da un
+ramo si può comunque scrivere il percorso intero (`files remove 1.txt`) e
+richiamare i comandi di root come fallback. Con `set default subshell <ramo>`
+si sceglie il ramo aperto automaticamente all'avvio, oppure `none` per restare
+alla radice.
 
 **Cosa richiede:** i nomi sono fissi e non si traducono; `/config/shellcmd`
 resta autoritativo e ora contiene chiavi puntate (`files.remove = ...`).
-La lingua traduce solo i messaggi nei file `.lng`.
+La lingua traduce solo i messaggi nei file `.lng` e la scelta (`set language`)
+viene salvata in `/config/default-language`, così resta attiva dopo il riavvio;
+anche la sottoshell predefinita è salvata in `/config/default-subshell`.
 
 ## Il REPL
 
@@ -25,10 +32,11 @@ La lingua traduce solo i messaggi nei file `.lng`.
 
 ```c
 for (;;) {
-    stampa il prompt             <- 'user@brickos./files> ' oppure 'files> '
+    stampa il prompt             <- 'user@brickos./files> ' (radice) oppure 'files> '
     leggi una riga               <- kgetline(): IRQ1 + ring buffer
     dividi in parole             <- tokenizzazione in-place (max 8)
-    risolvi il percorso nell'albero di /config/shellcmd
+    alla radice: 'help' o entra nel ramo digitato
+    dentro un ramo: risolvi il percorso nell'albero di /config/shellcmd
     esegui la funzione C
 }
 ```
@@ -50,33 +58,41 @@ system.memory.read = /tools/shell-tools/mem-read
   sottoshell e il prompt diventa `<ramo> ` (per esempio `files> `).
 - Una chiave **con un punto** è una foglia: il prefisso indica il
   sottosistema, l'ultima parola è il comando.
-- `exit` torna al livello superiore (da `system.memory>` a `system>`, poi al
-  prompt principale); non è permesso dentro un `INSTALLSCRIPT`.
+- All'avvio `scope` è vuoto (**radice delle sottoshell**): si può solo dare
+  `help` o il nome di un ramo; qualunque altro comando risponde
+  `prima entra in una sottoshell`. La cartella di lavoro resta `/files`.
+- `exit` torna al livello superiore (da `system.memory>` a `system>`, poi alla
+  radice); non è permesso dentro un `INSTALLSCRIPT`.
 - I comandi di root (`help`, `clear`, `ls`, `cd`, `cat`, `vi`, `df`, `set`,
-  `dump`, `run`, ...) restano richiamabili anche dentro un ramo: così `help`
-  e `clear` funzionano sempre.
+  `dump`, `run`, ...) restano richiamabili come fallback dentro un ramo: così
+  `help`, `clear` e `set` funzionano sempre una volta entrati in una sottoshell.
 
 Rami attuali: `system` (con `system.memory`), `files`, `disk`, `screen`,
 `keyboard`, `config`. Esempi:
 
 ```
-files remove 1.txt                 # from root, prompt resta principale
-files rm 1.txt                     # alias
-files                              # apre files>
+help                               # elenca le sottoshell
+files                              # dalla radice, apre files>
 remove 1.txt                       # dentro files>
-exit                               # torna al prompt principale
-system memory read 0xB8000 16      # legge 16 byte di memoria video
-system memory info                 # BSS, memoria libera, stack, arena VFS
+files remove 1.txt                 # dentro un ramo, esegue senza cambiare prompt
+files rm 1.txt                     # alias
+exit                               # torna alla radice
+system                             # apre system>
+memory                             # apre system.memory>
+read 0xB8000 16                    # legge 16 byte di memoria video
 screen color 10 0                  # cambia i colori del testo
 config commands                    # mostra /config/shellcmd
 run /packages/esempio/INSTALL      # esegue uno script INSTALLSCRIPT
 ```
 
-`execute_line()` prova il prefisso più lungo partendo dallo scope corrente:
-per ogni parola costruisce `chiave.parola` e interroga il registro. Quando
-trova una foglia, le parole rimaste diventano i suoi argomenti. Se la riga
-contiene **solo** un ramo, entra in quel ramo; se contiene un comando completo
+`execute_line()` alla radice accetta solo `help` e i rami registrati. Dentro
+un ramo prova il prefisso più lungo partendo dallo scope corrente: per ogni
+parola costruisce `chiave.parola` e interroga il registro. Quando trova una
+foglia, le parole rimaste diventano i suoi argomenti. Se la riga contiene
+**solo** un ramo, entra in quel ramo; se contiene un comando completo
 (es. `files remove 1.txt`), esegue e lascia il prompt dov'era.
+Gli `INSTALLSCRIPT` hanno `script_depth > 0` e non usano le sottoshell: le
+loro righe sono comandi di root (o chiavi puntate) risolti dal registro.
 
 ## Prompt e stato
 
@@ -88,10 +104,11 @@ else {
 }
 ```
 
-Fuori dai rami il formato è `utente@host.cartella-corrente`, per esempio
-`user@brickos./files> `; dentro un ramo compare `files> `. `current_path()`
-risale i genitori di `cwd` ed è usata anche da `pwd`: una sola logica per due
-posti. All'avvio `cwd` è `/files`.
+Alla radice delle sottoshell il formato è `utente@host.cartella-corrente`,
+per esempio `user@brickos./files> `; dentro un ramo compare `files> `.
+`current_path()` risale i genitori di `cwd` ed è usata anche da `pwd`: una
+sola logica per due posti. All'avvio `cwd` è `/files`, indipendentemente dal
+ramo predefinito.
 
 Per ora l'utente è fittizio (`user`). Quando aggiungeremo gli utenti veri,
 root sarà `!` (`USER_ROOT` in `shell.c`): il prompt cambierà una sola
@@ -201,8 +218,10 @@ riga più ricco, un parser di token speciali e — per le pipeline — i process
 
 `cmd_help()` non usa le chiavi `help.ls`, `help.cat`, ... dei file `.lng`.
 Scorre il registro con `scan_shellcmd()` e, per ogni riga, apre il file
-puntato e ne stampa la **prima riga**. `help` senza argomenti mostra i rami e
-le foglie della radice; `help files` mostra solo i figli di `files`.
+puntato e ne stampa la **prima riga**. Alla radice `help` mostra solo le
+**sottoshell** (con `>` dopo il nome) e il suggerimento per entrarvi; dentro
+un ramo mostra i rami figli e i comandi del ramo; `help files` mostra i figli
+di `files` da qualunque livello.
 
 Il file `/tools/shell-tools/ls` contiene per esempio:
 
@@ -265,19 +284,25 @@ disco devi usare `dump`. Non c'è più il write-through automatico di BrickFS.
 ## Il comando `set`
 
 ```
-set language              lingua corrente
-set language en_US.lng    cambia i messaggi
-set kb it.kb              cambia la mappa tastiera
-set kb                    mostra il layout attivo
-set disk                  mostra il disco attivo
-set disk d1p1             sceglie la partizione attiva
+set language                    lingua corrente
+set language en_US.lng          cambia e salva i messaggi
+set default subshell            sottoshell predefinita all'avvio
+set default subshell files      apre files> all'avvio (anche none)
+set kb it.kb                    cambia la mappa tastiera
+set kb                          mostra il layout attivo
+set disk                        mostra il disco attivo
+set disk d1p1                   sceglie la partizione attiva
 ```
 
-La sintassi è `set <chiave> <valore>`; le chiavi (`language`, `kb`, `disk`)
-sono fisse e non tradotte. È richiamabile anche come `config language`,
+La sintassi è `set <chiave> <valore>`; le chiavi (`language`, `default`, `kb`,
+`disk`) sono fisse e non tradotte. È richiamabile anche come `config language`,
 `config layout`, `config disk`, `keyboard.layout` e `disk.set`.
 Il nome canonico della partizione è `hw:disk1.part1`, ma `d1p1` e `1` sono
 accettati come scorciatoie.
+`save_config()` scrive `/config/default-language` e `/config/default-subshell`
+e chiama subito `fs_dump_image()`: lingua e sottoshell predefinita restano
+attive dopo il riavvio. All'avvio `shell_run()` rilegge quei due file, valida
+il nome del catalogo e il ramo nel registro, e applica ciò che trova.
 
 `language` e `kb` richiedono un nome semplice con l'estensione giusta,
 presente in `/config/config-assets/languages/` o `/config/config-assets/kblayout/`.
@@ -292,10 +317,11 @@ per due file di configurazione.
 ## Come funziona la traduzione
 
 Ogni file `.lng` è un catalogo di righe `chiave=testo` con i messaggi della
-shell: `title`, `hint`, `help.title`, `err.unknown`, `err.notfound`,
-`msg.scope`, `msg.scriptdone`, ... `tr(key)` cerca la chiave nel catalogo attivo
-e `say(key)` stampa il valore. Se una chiave manca, compare la chiave stessa:
-una traduzione dimenticata è immediatamente visibile.
+shell: `title`, `hint`, `help.shells`, `help.title`, `help.roothint`,
+`err.entersub`, `err.unknown`, `err.notfound`, `msg.scope`, `msg.scriptdone`,
+... `tr(key)` cerca la chiave nel catalogo attivo e `say(key)` stampa il
+valore. Se una chiave manca, compare la chiave stessa: una traduzione
+dimenticata è immediatamente visibile.
 
 `cmd_set` attiva il nuovo catalogo **prima** di stampare la conferma, così il
 messaggio è già nella lingua scelta. I nomi dei comandi non passano mai da
@@ -339,7 +365,7 @@ Il flat binary non contiene i byte del BSS, quindi `start.asm` azzera
 `_sbss.._ebss` con `rep stosb` prima di `kmain()`. Senza questo passo i nodi
 del VFS partirebbero con spazzatura.
 
-Il BSS arriva a `0x8F1A4`: la stack è a `0x130000` e `link.ld` ha
+Il BSS arriva a `0x8F884`: la stack è a `0x130000` e `link.ld` ha
 `ASSERT(_ebss < 0xA0000, ...)`. Sopra `0xA0000` non c'è RAM ma VGA/ROM: le
 scritture sparivano silenziosamente e `cwd` non si aggiornava. L'ASSERT
 trasforma quel bug in un errore di build.

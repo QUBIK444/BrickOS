@@ -63,9 +63,10 @@ interrompe lo script.
 `cmd_run()` apre il file con `fs_lookup()`, poi legge il testo dal nodo in RAM
 una riga alla volta. Non esiste un interprete separato: `execute_line()` è la
 stessa funzione usata dal REPL. L'unica differenza è che durante lo script lo
-scope resta vuoto, così gli alias dei rami funzionano sempre con il prefisso
-esplicito (`files remove ...`), e `command_failed` segnala al ciclo quando
-fermarsi.
+scope resta vuoto e la regola della radice delle sottoshell non si applica:
+gli alias dei rami funzionano sempre con il prefisso esplicito
+(`files remove ...`), i comandi di root valgono direttamente e `command_failed`
+segnala al ciclo quando fermarsi.
 
 Le modifiche fatte dallo script, come quelle fatte a mano, vivono in RAM:
 per salvarle in `disk.img` serve poi `dump` (oppure `disk dump`).
@@ -73,9 +74,12 @@ per salvarle in `disk.img` serve poi `dump` (oppure `disk dump`).
 ## Esempio dentro l'immagine
 
 ```
+files                              # entra in files>
 cat /packages/esempio/INSTALL
-run /packages/esempio/INSTALL
+run /packages/esempio/INSTALL      # run e' un comando di root, vale in ogni ramo
 ls /files
+exit
+disk                               # entra in disk>
 dump
 ```
 

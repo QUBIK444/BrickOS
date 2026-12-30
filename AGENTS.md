@@ -20,15 +20,19 @@ Il progetto è ospitato su `github.com/qubik444/BrickOS`.
 
 ## 2. Vincoli non negoziabili
 
-1. **Nomi dei comandi fissi, organizzati in albero.** Radice: `help`, `clear`, `echo`,
-   `ver`, `uptime`, `pwd`, `ls`, `cd`, `cat`, `vi`, `mkdir`, `rm`, `touch`,
-   `cp`, `mv`, `mount`, `umount`, `df`, `set`, `reboot`, `dump`, `run`, `exit`.
-   Rami: `system`, `system.memory`, `files`, `disk`, `screen`, `keyboard`,
-   `config`; foglie puntate come `files.remove`, `files.rm`,
-   `system.memory.read`, `screen.color`, `config.commands`. Digitare solo un
-   ramo apre `files>` e lì valgono le stesse foglie del ramo. La lingua
-   traduce solo i messaggi, mai i nomi. Un nome vecchio o diverso deve
-   rispondere `comando sconosciuto`.
+1. **Nomi dei comandi fissi, organizzati in albero.** Comandi di root: `help`,
+   `clear`, `echo`, `ver`, `uptime`, `pwd`, `ls`, `cd`, `cat`, `vi`, `mkdir`,
+   `rm`, `touch`, `cp`, `mv`, `mount`, `umount`, `df`, `set`, `reboot`, `dump`,
+   `run`, `exit`. Rami: `system`, `system.memory`, `files`, `disk`, `screen`,
+   `keyboard`, `config`; foglie puntate come `files.remove`, `files.rm`,
+   `system.memory.read`, `screen.color`, `config.commands`. All'avvio la shell
+   è la **radice delle sottoshell** (`help` le elenca, si entra digitando il
+   nome del ramo; non esegue altri comandi); `cwd` è comunque `/files`.
+   `set default subshell <ramo|none>` sceglie il ramo aperto all'avvio e
+   `set language <nome>` salva la lingua in `/config`: entrambi sopravvivono
+   al riavvio. Dentro un ramo valgono le foglie del ramo e i comandi di root
+   come fallback. La lingua traduce solo i messaggi, mai i nomi. Un nome
+   vecchio o diverso deve rispondere `comando sconosciuto`.
 2. **`/config/shellcmd` è autoritativo.** Una chiave (ramo o foglia) esiste
    solo se compare lì e se il file dichiarato in `/tools/shell-tools` esiste.
    I file `INSTALL` usano `INSTALLSCRIPT 1` e righe di comandi della shell
@@ -72,7 +76,7 @@ BrickOS\
     │   ├── files\              /files predefiniti
     │   ├── docs\               GUIDA, COSA_CE, README, 00-13
     │   ├── hardware\           video, keyboard, timer, disks/disk1.part1
-    │   ├── config\             shellcmd, config-assets/languages|kblayout
+    │   ├── config\             shellcmd, default-language, default-subshell, config-assets/
     │   └── packages\           esempi di pacchetti con file INSTALL
     └── local.os.build.tools\         esecutori (solo host)
         ├── build.ps1           compila bootloader + kernel
@@ -179,7 +183,7 @@ l'immagine le supera. Lo stato aggiornato (nodi e byte usati) lo stampa ogni
 Build: riportalo qui e in `docs/11-albero-e-bit.md` quando cambia molto.
 
 L'arena è nel BSS del kernel: `link.ld` verifica che `_ebss < 0xA0000`.
-Oggi `_ebss` è `0x8F1A4`: restano circa 69 KB prima del limite. I buffer di
+Oggi `_ebss` è `0x8F884`: restano circa 66 KB prima del limite. I buffer di
 configurazione della shell sono `SHELL_CFG_MAX = 8192` in BSS, scollegati da
 `FS_FILE_MAX`. Lo stack sta a `0x130000`, sopra il BSS, in `boot/start.asm`.
 
@@ -199,8 +203,8 @@ senza avviare QEMU.
 ## 9. Stato attuale e cose da sapere
 
 - L'immagine committata è valida: `OSIMAGE1` a 69.632, MBR `55 AA`,
-  8.388.608 byte. Stato attuale: 118/160 nodi, ~235/384 KiB di arena
-  (117 voci nell'immagine); `kernel.bin` 33.504 byte, `_ebss = 0x8F1A4`.
+  8.388.608 byte. Stato attuale: 120/160 nodi, ~238/384 KiB di arena
+  (119 voci nell'immagine); `kernel.bin` 35.264 byte, `_ebss = 0x8F884`.
 - Il kernel è diviso in 9 aree con nomi inglesi (`boot`, `common`, `video`,
   `memory`, `interrupt`, `keyboard`, `disk`, `filesystem`, `shell`); i vecchi
   percorsi piatti e i nomi italiani non esistono più. Ogni riferimento in
@@ -237,37 +241,45 @@ Boot (se QEMU c'è):
 .\brickos.ps1 -Action run
 ```
 
-Dentro BrickOS, in ordine:
+Dentro BrickOS, in ordine (si parte dalla radice delle sottoshell):
 
 ```
+help                       # elenca le sottoshell
+ls                         # alla radice: 'prima entra in una sottoshell'
+files                      # apre files>
 ls /
 ls /kernel
 cat /kernel/LEGGIMI.txt
 help
-help files
-files
-ls
+touch /files/prova
+remove /files/prova.txt
+ls /files
 exit
-system memory read 0xB8000 16
-system memory info
-cat /config/shellcmd
+system                     # apre system>
+memory                     # apre system.memory>
+read 0xB8000 16
+info
+exit
+exit
+config
 set language en_US
+set default subshell files # salvati in /config, restano dopo il riavvio
 set language it_IT
 set kb it
 run /packages/esempio/INSTALL
+exit
+disk
 df
-touch /files/prova
-files remove /files/prova.txt
-ls /files
 dump
 umount hw:disk1.part1
 mount hw:disk1.part1
-ls /files              # deve mostrare ancora prova
+ls /files                  # deve mostrare ancora prova
 ```
 
-Poi ricostruisci con `-Files keep` e verifica che `/files/prova` torni. Prova
-anche nomi vecchi (`snap`, `lang`, `dir`) e comandi fuori dal registro per
-verificare `comando sconosciuto`.
+Riavvia e verifica che la lingua e la sottoshell predefinita siano quelle
+salvate. Poi ricostruisci con `-Files keep` e verifica che `/files/prova` torni.
+Prova anche nomi vecchi (`snap`, `lang`, `dir`) e comandi fuori dal registro
+per verificare `comando sconosciuto`.
 
 ## 11. Come aggiungere un comando o un alias
 
